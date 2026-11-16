@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HoopLife Wordmark Concepts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Caveat:wght@600;700&family=Mr+Dafoe&family=Permanent+Marker&family=Inter:wght@500;700&display=block" rel="stylesheet">
+<style>
+:root{--black:#0B0B0C;--red:#D7262E;--gold:#C9A24A;--white:#F4F4F2}
+*{box-sizing:border-box}
+body{margin:0;background:#050506;color:var(--white);font:500 15px Inter,system-ui,sans-serif}
+header{max-width:1100px;margin:0 auto;padding:40px 16px 8px}
+header h1{font:400 34px Anton,sans-serif;letter-spacing:.04em;margin:0}
+header p{color:#9a9a9a;margin:6px 0 0}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:28px}
+.card{border:1px solid #222;border-radius:14px;overflow:hidden;background:#0b0b0c}
+.card svg.art,.card .art{display:block;width:100%;aspect-ratio:1000/420}
+.cap{display:flex;gap:14px;align-items:baseline;padding:14px 18px;border-top:1px solid #1d1d1f}
+.cap b{font:400 22px Anton,sans-serif;color:var(--red);min-width:24px}
+.cap h2{font:700 16px Inter,sans-serif;margin:0}
+.cap p{margin:2px 0 0;color:#9a9a9a;font-size:13.5px}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* S signature */
+.sig{fill:transparent;stroke:var(--white);stroke-width:2.2;stroke-dasharray:2600;stroke-dashoffset:2600;animation:sig 7s ease-in-out infinite}
+@keyframes sig{0%{stroke-dashoffset:2600;fill:transparent}38%{stroke-dashoffset:0;fill:transparent}48%{fill:var(--white)}88%{fill:var(--white);stroke-dashoffset:0;opacity:1}96%{opacity:0}100%{opacity:0}}
+.trail{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:trail 7s ease-in-out infinite}
+@keyframes trail{0%,36%{stroke-dashoffset:900;opacity:1}58%{stroke-dashoffset:0}88%{opacity:1;stroke-dashoffset:0}96%,100%{opacity:0}}
+.sigball{opacity:0;animation:sigball 7s ease-in-out infinite}
+@keyframes sigball{0%,55%{opacity:0;transform:scale(.4)}62%{opacity:1;transform:scale(1.08)}66%{transform:scale(1)}88%{opacity:1}96%,100%{opacity:0}}
+
+/* T chalk play */
+.draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 8s ease-in-out infinite}
+.d2{animation-delay:.9s}.d3{animation-delay:1.8s}
+@keyframes draw{0%,8%{stroke-dashoffset:1200}30%,90%{stroke-dashoffset:0;opacity:1}100%{opacity:0}}
+.lbl{opacity:0;animation:lbl 8s ease-in-out infinite}
+@keyframes lbl{0%,22%{opacity:0}30%,90%{opacity:1}100%{opacity:0}}
+
+/* U reel captions */
+.reel{position:relative;container-type:inline-size;overflow:hidden;
+  background:radial-gradient(120% 90% at 70% 10%,#d9d2c4 0%,#a99f8f 38%,#5d5850 75%,#2d2b28 100%)}
+.reel::before{content:"";position:absolute;inset:0;background:
+  linear-gradient(100deg,transparent 0 58%,rgba(255,255,255,.55) 58.3% 58.9%,transparent 59.2%),
+  radial-gradient(60% 40% at 30% 85%,rgba(0,0,0,.35),transparent);filter:blur(1.2px)}
+.reel::after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.55'/></svg>");mix-blend-mode:overlay;opacity:.6}
+.tag{position:absolute;z-index:2;font-family:'Archivo Black',sans-serif;line-height:1;padding:.12em .28em .1em;border-radius:.12em;
+  box-shadow:0 .5cqw 1.6cqw rgba(0,0,0,.35);opacity:0;animation:pop 6s cubic-bezier(.2,1.5,.4,1) infinite}
+@keyframes pop{0%{opacity:0;transform:var(--r) scale(.3)}8%{opacity:1;transform:var(--r) scale(1.08)}12%{transform:var(--r) scale(1)}88%{opacity:1;transform:var(--r) scale(1)}95%,100%{opacity:0;transform:var(--r) scale(1)}}
+.t1{--r:rotate(-4deg);left:14cqw;top:6.5cqw;font-size:12.5cqw;background:var(--white);color:var(--black)}
+.t2{--r:rotate(3deg);left:36cqw;top:22.5cqw;font-size:12.5cqw;background:var(--black);color:var(--white);animation-delay:.25s}
+.t2 .dot{color:var(--red)}
+.t3{--r:rotate(-2deg);left:14cqw;top:36cqw;font-size:2.6cqw;font-family:Inter,sans-serif;font-weight:700;letter-spacing:.12em;background:var(--red);color:var(--white);animation-delay:.5s;padding:.45em .7em}
+.t4{--r:rotate(5deg);left:66cqw;top:5cqw;font-size:2.5cqw;font-family:Caveat,cursive;font-weight:700;background:var(--gold);color:var(--black);animation-delay:.7s;padding:.25em .6em}
+.stk{position:absolute;z-index:3;left:79cqw;top:16cqw;width:13cqw;height:13cqw;border-radius:50%;background:var(--white);
+  box-shadow:0 .6cqw 1.6cqw rgba(0,0,0,.4);display:grid;place-items:center;opacity:0;--r:rotate(-12deg);animation:pop 6s cubic-bezier(.2,1.5,.4,1) .9s infinite}
+.stk svg{width:86%;height:86%;color:var(--black)}
+.handle{position:absolute;z-index:2;left:2.6cqw;top:2.2cqw;font:700 1.7cqw Inter,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+
+/* V tape */
+.strip{transform-box:fill-box;transform-origin:left center;animation:stick 9s cubic-bezier(.3,.8,.3,1) infinite}
+@keyframes stick{0%{transform:scaleX(0)}6%,100%{transform:scaleX(1)}}
+</style>
+</head>
+<body>
+
+<!-- shared defs -->
+<svg class="defs" aria-hidden="true">
+  <defs>
+    <symbol id="b1" viewBox="0 0 200 200">
+      <g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round">
+        <circle cx="100" cy="100" r="84"/>
+        <path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M16,100 H58 M142,100 H184 M100,16 V60 M100,140 V184"/>
+      </g>
+      <polyline points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="#D7262E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <filter id="chalk" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="8" result="n2"/>
+      <feColorMatrix in="n2" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.2 0 0 0 1.85" result="holes"/>
+      <feComposite in="d" in2="holes" operator="in"/>
+    </filter>
+    <filter id="tapeShadow" x="-10%" y="-40%" width="120%" height="180%">
+      <feDropShadow dx="1.2" dy="2.4" stdDeviation="1.6" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+    <linearGradient id="tapeFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfaf5"/><stop offset=".5" stop-color="#ecE9e0"/><stop offset="1" stop-color="#d9d5ca"/>
+    </linearGradient>
+    <linearGradient id="tapeRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8434a"/><stop offset=".5" stop-color="#D7262E"/><stop offset="1" stop-color="#a81a21"/>
+    </linearGradient>
+    <pattern id="weave" width="3" height="3" patternUnits="userSpaceOnUse">
+      <path d="M0,1.5 H3 M1.5,0 V3" stroke="#000" stroke-opacity=".06" stroke-width=".6"/>
+    </pattern>
+    <marker id="arrowChalk" viewBox="0 0 20 20" refX="14" refY="10" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M2,3 L16,10 L2,17" fill="none" stroke="#efeee8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+</svg>
+
+<header>
+  <h1>HOOPLIFE · ROUND 3 · LAWRANCE'S WORLD</h1>
+  <p>7 concepts built from his page: the mask, the reels, the street court, the duets. Pick one or mix.</p>
+</header>
+
+<main>
+
+<!-- R  MASK REVEAL -->
+<section class="card">
+<svg class="art" viewBox="0 0 1000 420">
+  <defs>
+    <radialGradient id="rBg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#151517"/><stop offset="1" stop-color="#050506"/></radialGradient>
+    <linearGradient id="band" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7d0f14"/><stop offset=".18" stop-color="#c41f27"/><stop offset=".45" stop-color="#e0333a"/><stop offset=".7" stop-color="#c01d25"/><stop offset="1" stop-color="#6e0c11"/>
+    </linearGradient>
+    <linearGradient id="tail" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b81c24"/><stop offset="1" stop-color="#5e0a0e"/></linearGradient>
+    <mask id="slitM" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="420">
+      <rect width="1000" height="420" fill="#fff"/>
+      <path id="slitP" fill="#000" d="M40,212 C130,212 830,212 925,212 C830,212 130,212 40,212 Z">
+        <animate id="slitA" attributeName="d" dur="7s" repeatCount="indefinite" calcMode="spline"
+          keyTimes="0;.12;.3;.34;.38;.55;.82;.94;1"
+          keySplines=".4 0 .2 1;.4 0 .2 1;.6 0 .4 1;.6 0 .4 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1;.4 0 .2 1"
+          values="M40,212 C130,212 830,212 925,212 C830,212 130,212 40,212 Z;
+                  M40,212 C130,178 830,178 925,212 C830,246 130,246 40,212 Z;
+                  M40,212 C130,178 830,178 925,212 C830,246 130,246 40,212 Z;
+                  M40,212 C130,209 830,209 925,212 C830,215 130,215 40,212 Z;
+                  M40,212 C130,178 830,178 925,212 C830,246 130,246 40,212 Z;
+                  M40,212 C130,118 830,118 925,212 C830,306 130,306 40,212 Z;
+                  M40,212 C130,118 830,118 925,212 C830,306 130,306 40,212 Z;
+                  M40,212 C130,212 830,212 925,212 C830,212 130,212 40,212 Z;
+                  M40,212 C130,212 830,212 925,212 C830,212 130,212 40,212 Z"/>
+      </path>
+    </mask>
+    <filter id="glowW"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="1000" height="420" fill="url(#rBg)"/>
+  <text x="484" y="258" text-anchor="middle" font-family="Anton" font-size="118" letter-spacing="12" fill="#F4F4F2" filter="url(#glowW)">HOOPLIFE</text>
+  <g mask="url(#slitM)">
+    <path d="M0,128 Q500,100 935,126 L935,298 Q500,326 0,296 Z" fill="url(#band)"/>
+    <path d="M0,128 Q500,100 935,126 L935,298 Q500,326 0,296 Z" fill="#000" filter="url(#grain)" opacity=".22" style="mix-blend-mode:overlay"/>
+    <path d="M30,142 Q500,115 935,140 M30,283 Q500,311 935,284" fill="none" stroke="#3a0407" stroke-opacity=".55" stroke-width="2" stroke-dasharray="7 6"/>
+    <path d="M30,170 Q500,150 935,168 M30,250 Q500,272 935,252" fill="none" stroke="#fff" stroke-opacity=".06" stroke-width="10"/>
+  </g>
+  <!-- knot + tails -->
+  <path d="M922,196 C968,226 990,300 978,402 L954,398 C964,310 948,252 912,226 Z" fill="url(#tail)"/>
+  <path d="M928,214 C984,252 1004,318 1016,372 L992,382 C980,326 962,274 922,240 Z" fill="url(#tail)" opacity=".9"/>
+  <ellipse cx="930" cy="212" rx="30" ry="40" fill="#a3171e"/>
+  <ellipse cx="924" cy="200" rx="14" ry="18" fill="#fff" opacity=".08"/>
+  <text x="70" y="378" font-family="Inter" font-weight="700" font-size="15" letter-spacing="6" fill="#6d6d70">ONE COURT. ONE FAMILY.</text>
+</svg>
+<div class="cap"><b>R</b><div><h2>Mask Reveal</h2><p>His 🥷 identity as type. The red mask covers the name; the eye slit squints, blinks, then opens wide to show HOOPLIFE. Works as a 3-second reel opener and a profile animation.</p></div></div>
+</section>
+
+<!-- S  SIGNATURE STROKE -->
+<section class="card">
+<svg class="art" viewBox="0 0 1000 420" id="sSvg">
+  <defs><radialGradient id="sBg" cx=".3" cy=".4" r=".9"><stop offset="0" stop-color="#18181a"/><stop offset="1" stop-color="#070708"/></radialGradient></defs>
+  <rect width="1000" height="420" fill="url(#sBg)"/>
+  <text id="sigText" class="sig" x="60" y="258" font-family="'Mr Dafoe'" font-size="190">Hooplife</text>
+  <g id="sigTrail">
+    <path class="trail" stroke="#F4F4F2" stroke-width="5" d="M0,0 C18,30 26,92 34,92 C44,92 50,56 60,56 C70,56 74,92 82,92 C90,92 94,72 102,72 C110,72 112,92 118,92 L140,92"/>
+    <path class="trail" stroke="#D7262E" stroke-width="5" style="animation-delay:.35s" d="M140,92 L156,92 L166,58 L178,122 L188,92 L214,92"/>
+    <g class="sigball" style="transform-box:fill-box;transform-origin:center">
+      <use href="#b1" x="214" y="62" width="62" height="62" style="color:#F4F4F2"/>
+    </g>
+  </g>
+  <text x="92" y="372" font-family="Inter" font-weight="700" font-size="14" letter-spacing="7" fill="#6d6d70">EST. 2026 · CHENNAI</text>
+</svg>
+<div class="cap"><b>S</b><div><h2>Signature Stroke</h2><p>Written in one flowing hand like an athlete's autograph. The last stroke bounces like a dribble, turns into the red heartbeat and lands on the B1 ball. Made for jerseys, caps and his reel watermark.</p></div></div>
+</section>
+
+<!-- T  PLAY DIAGRAM -->
+<section class="card">
+<svg class="art" viewBox="0 0 1000 420">
+  <defs>
+    <radialGradient id="tBg" cx=".45" cy=".4" r=".8"><stop offset="0" stop-color="#26302b"/><stop offset="1" stop-color="#121815"/></radialGradient>
+  </defs>
+  <rect width="1000" height="420" fill="url(#tBg)"/>
+  <ellipse cx="330" cy="250" rx="300" ry="90" fill="#fff" opacity=".035"/>
+  <ellipse cx="760" cy="120" rx="220" ry="60" fill="#fff" opacity=".03"/>
+  <rect width="1000" height="420" filter="url(#grain)" opacity=".18" style="mix-blend-mode:overlay"/>
+  <g filter="url(#chalk)" fill="#efeee8" stroke="#efeee8">
+    <text x="40" y="44" font-family="Caveat" font-weight="700" font-size="24" stroke="none" opacity=".7">PLAY 01 — "HOOPLIFE"</text>
+    <g font-family="'Permanent Marker'" font-size="150" text-anchor="middle" stroke="none">
+      <text x="128" y="272">H</text>
+      <text x="502" y="272">P</text><text x="598" y="272">L</text><text x="668" y="272">I</text><text x="738" y="272">F</text><text x="822" y="272">E</text>
+    </g>
+    <circle cx="258" cy="218" r="52" fill="none" stroke-width="8"/>
+    <text x="258" y="236" font-family="Caveat" font-weight="700" font-size="50" text-anchor="middle" stroke="none">1</text>
+    <use href="#b1" x="314" y="156" width="124" height="124" style="color:#efeee8" stroke="none"/>
+    <!-- hoop -->
+    <path d="M958,158 V250" fill="none" stroke-width="7" stroke-linecap="round"/>
+    <path d="M958,204 H944" fill="none" stroke-width="5"/>
+    <ellipse cx="918" cy="206" rx="26" ry="9" fill="none" stroke-width="5"/>
+    <path d="M896,210 L904,240 M918,215 L918,244 M940,210 L932,240" fill="none" stroke-width="3" opacity=".8"/>
+    <!-- X defenders -->
+    <path d="M175,330 l26,26 M201,330 l-26,26 M828,96 l24,24 M852,96 l-24,24" fill="none" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+    <!-- passion: pass (dashed) -->
+    <path class="draw" d="M268,160 Q318,84 368,150" fill="none" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#arrowChalk)" style="stroke-dasharray:14 10;animation:none"/>
+    <!-- purpose: cut (solid) -->
+    <path class="draw d2" d="M400,150 C500,40 770,26 902,186" fill="none" stroke-width="5" stroke-linecap="round" marker-end="url(#arrowChalk)"/>
+    <!-- content: dribble (zigzag) -->
+    <path id="zig" class="draw d3" fill="none" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arrowChalk)"/>
+    <g font-family="Caveat" font-weight="700" stroke="none" fill="#efeee8">
+      <text class="lbl" x="300" y="92" font-size="32">passion</text>
+      <text class="lbl" x="610" y="54" font-size="32" style="animation-delay:.9s">purpose</text>
+      <text class="lbl" x="560" y="388" font-size="32" style="animation-delay:1.8s">content</text>
+    </g>
+  </g>
+</svg>
+<div class="cap"><b>T</b><div><h2>Play Diagram</h2><p>The name drawn as a coach's chalk play. Player 1, the ball, then his own bio as the play: passion (pass) → purpose (cut) → content (dribble) → bucket. A whiteboard look for posts, banners and the training-camp merch.</p></div></div>
+</section>
+
+<!-- U  REEL CAPTION STACK -->
+<section class="card">
+<div class="art reel">
+  <div class="tag t1">HOOP</div>
+  <div class="tag t2">LIFE<span class="dot">.</span></div>
+  <div class="tag t3">ONE COURT. ONE FAMILY.</div>
+  <div class="tag t4">vaa, vilaiyaadalaam 🏀</div>
+  <div class="stk"><svg viewBox="0 0 200 200"><use href="#b1"/></svg></div>
+  <div class="handle">@hooplife.community</div>
+</div>
+<div class="cap"><b>U</b><div><h2>Reel Caption Stack</h2><p>Built from his on-screen text style: bold tilted labels that pop on like his captions, a Tanglish line ("come, let's play") and the ball as a sticker. Looks native in every Reel, Story and thumbnail.</p></div></div>
+</section>
+
+<!-- V  TAPE & CHALK STREET -->
+<section class="card">
+<svg class="art" viewBox="0 0 1000 420" id="vSvg">
+  <defs>
+    <radialGradient id="vBg" cx=".5" cy=".35" r=".8"><stop offset="0" stop-color="#3b3b3d"/><stop offset="1" stop-color="#19191a"/></radialGradient>
+  </defs>
+  <rect width="1000" height="420" fill="url(#vBg)"/>
+  <rect width="1000" height="420" filter="url(#grain)" opacity=".55" style="mix-blend-mode:overlay"/>
+  <rect width="1000" height="420" filter="url(#grain)" opacity=".25" style="mix-blend-mode:multiply"/>
+  <!-- painted court lines, worn -->
+  <g filter="url(#chalk)" opacity=".55">
+    <path d="M-40,390 Q500,40 1040,390" fill="none" stroke="#e9e6dc" stroke-width="7"/>
+    <path d="M0,404 H1000" fill="none" stroke="#e9e6dc" stroke-width="6"/>
+  </g>
+  <g id="tapeLetters"></g>
+  <g filter="url(#chalk)">
+    <text x="500" y="344" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="40" fill="#efeee8">One Court. One Family.</text>
+  </g>
+</svg>
+<div class="cap"><b>V</b><div><h2>Tape &amp; Chalk Street</h2><p>Every letter made from strips of athletic finger tape stuck on the asphalt, with the H crossbar in red tape as the heartbeat and the ball in chalk. Raw and real like his street-court reels. Can be made for real with tape for a photo shoot.</p></div></div>
+</section>
+
+<!-- W  SHADOW NINJA -->
+<section class="card">
+<svg class="art" viewBox="0 0 1000 420">
+  <defs>
+    <filter id="rim" x="-5%" y="-40%" width="110%" height="180%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3.5" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="9" specularConstant="1.5" specularExponent="22" lighting-color="#ff3a41" result="s">
+        <fePointLight x="200" y="110" z="150">
+          <animate attributeName="x" values="-80;1080;-80" dur="8s" repeatCount="indefinite"/>
+        </fePointLight>
+      </feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="sp"/>
+      <feSpecularLighting in="b" surfaceScale="6" specularConstant=".35" specularExponent="10" lighting-color="#ffffff" result="w">
+        <fePointLight x="500" y="-300" z="400"/>
+      </feSpecularLighting>
+      <feComposite in="w" in2="SourceAlpha" operator="in" result="wp"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="wp"/><feMergeNode in="sp"/></feMerge>
+    </filter>
+    <radialGradient id="wGlow"><stop offset="0" stop-color="#D7262E" stop-opacity=".55"/><stop offset="1" stop-color="#D7262E" stop-opacity="0"/></radialGradient>
+    <filter id="shadowCast"><feGaussianBlur stdDeviation="10"/></filter>
+    <linearGradient id="floorFade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="reflM"><rect x="0" y="300" width="1000" height="120" fill="url(#floorFade)"/></mask>
+  </defs>
+  <rect width="1000" height="420" fill="#08080a"/>
+  <ellipse cx="200" cy="300" rx="260" ry="70" fill="url(#wGlow)">
+    <animate attributeName="cx" values="-80;1080;-80" dur="8s" repeatCount="indefinite"/>
+  </ellipse>
+  <ellipse cx="200" cy="140" rx="220" ry="160" fill="url(#wGlow)" opacity=".35">
+    <animate attributeName="cx" values="-80;1080;-80" dur="8s" repeatCount="indefinite"/>
+  </ellipse>
+  <text x="508" y="298" text-anchor="middle" font-family="Anton" font-size="196" letter-spacing="16" fill="#000" filter="url(#shadowCast)" opacity=".9">HOOPLIFE</text>
+  <text x="500" y="290" text-anchor="middle" font-family="Anton" font-size="196" letter-spacing="16" fill="#111114" filter="url(#rim)">HOOPLIFE</text>
+  <g mask="url(#reflM)">
+    <text x="500" y="290" text-anchor="middle" font-family="Anton" font-size="196" letter-spacing="16" fill="#111114" filter="url(#rim)" transform="translate(0,600) scale(1,-1)">HOOPLIFE</text>
+  </g>
+  <rect width="1000" height="420" filter="url(#grain)" opacity=".08" style="mix-blend-mode:screen"/>
+  <text x="500" y="384" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" letter-spacing="8" fill="#2c2c30">ONE COURT. ONE FAMILY.</text>
+</svg>
+<div class="cap"><b>W</b><div><h2>Shadow Ninja</h2><p>Black letters on black, only seen where a red streetlight catches their edges as it moves past. Stealthy and premium, like a ninja in a night court. Strong for black-on-black embossed hoodies and the night-game posters.</p></div></div>
+</section>
+
+<!-- X  DUET SPLIT -->
+<section class="card">
+<svg class="art" viewBox="0 0 1000 420">
+  <defs>
+    <clipPath id="xL"><rect x="0" y="0" width="500" height="420"><animate attributeName="width" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;1" keySplines=".6 0 .2 1;.6 0 .2 1;0 0 1 1" values="0;1000;500;500"/></rect></clipPath>
+    <clipPath id="xR"><rect x="500" y="0" width="1000" height="420"><animate attributeName="x" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;1" keySplines=".6 0 .2 1;.6 0 .2 1;0 0 1 1" values="0;1000;500;500"/></rect></clipPath>
+    <g id="xWord" font-family="Anton" letter-spacing="10">
+      <text x="482" y="268" text-anchor="end" font-size="168">HOOP</text>
+      <text x="522" y="268" text-anchor="start" font-size="168">LIFE</text>
+      <text x="482" y="330" text-anchor="end" font-family="Inter" font-weight="700" font-size="17" letter-spacing="6">ONE COURT.</text>
+      <text x="522" y="330" text-anchor="start" font-family="Inter" font-weight="700" font-size="17" letter-spacing="6">ONE FAMILY.</text>
+      <text x="40" y="52" font-family="Inter" font-weight="700" font-size="14" letter-spacing="4">THE GAME</text>
+      <text x="960" y="52" text-anchor="end" font-family="Inter" font-weight="700" font-size="14" letter-spacing="4">THE FAMILY</text>
+    </g>
+  </defs>
+  <rect width="1000" height="420" fill="#D7262E"/>
+  <g clip-path="url(#xR)"><use href="#xWord" fill="#0B0B0C"/></g>
+  <g clip-path="url(#xL)"><rect width="1000" height="420" fill="#0B0B0C"/><use href="#xWord" fill="#F4F4F2"/></g>
+  <g>
+    <animateTransform attributeName="transform" type="translate" dur="7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.25;.5;1" keySplines=".6 0 .2 1;.6 0 .2 1;0 0 1 1" values="-500 0;500 0;0 0;0 0"/>
+    <path d="M502,0 V128 L490,146 L516,182 L502,200 V420" fill="none" stroke="#F4F4F2" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="502" cy="78" r="34" fill="#0B0B0C"/>
+    <use href="#b1" x="466" y="42" width="72" height="72" style="color:#F4F4F2"/>
+  </g>
+</svg>
+<div class="cap"><b>X</b><div><h2>Duet Split</h2><p>Like his Duets: the screen splits right between HOOP and LIFE. Black for the game, red for the family, with the heartbeat running down the split line and the ball on top. The wipe is a ready-made transition for reels and collab posts.</p></div></div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  // T: dribble zigzag
+  var d='M300,330', x=300, up=true;
+  while(x<840){x+=22; d+=' L'+x+','+(up?316:340); up=!up;}
+  d+=' Q880,330 900,228';
+  document.getElementById('zig').setAttribute('d',d);
+
+  // V: tape letters
+  var seed=7; function rnd(){seed=(seed*16807)%2147483647; return seed/2147483647;}
+  var G={
+    H:{w:60,s:[[0,0,0,100],[60,0,60,100],[0,50,60,50,1]]},
+    O:{w:60,s:[[0,0,60,0],[0,100,60,100],[0,0,0,100],[60,0,60,100]]},
+    P:{w:58,s:[[0,0,0,100],[0,0,58,0],[58,0,58,52],[0,52,58,52]]},
+    L:{w:54,s:[[0,0,0,100],[0,100,54,100]]},
+    I:{w:0,s:[[0,0,0,100]]},
+    F:{w:56,s:[[0,0,0,100],[0,0,56,0],[0,48,44,48]]},
+    E:{w:56,s:[[0,0,0,100],[0,0,56,0],[0,50,44,50],[0,100,56,100]]}
+  };
+  var S=1.22, gap=24, T=13, order=['H','O','*','P','L','I','F','E'];
+  var total=0; order.forEach(function(c,i){total+=(c==='*'?100:G[c].w)+(i?gap:0);});
+  var x0=(1000-total*S)/2, y0=104, cx=x0/S, out=[], n=0;
+  var ns='http://www.w3.org/2000/svg', host=document.getElementById('tapeLetters');
+  order.forEach(function(c){
+    if(c==='*'){
+      var g=document.createElementNS(ns,'g'); g.setAttribute('filter','url(#chalk)');
+      var u=document.createElementNS(ns,'use'); u.setAttribute('href','#b1');
+      var sz=118*S; u.setAttribute('x',(cx+50)*S-sz/2); u.setAttribute('y',y0+50*S-sz/2);
+      u.setAttribute('width',sz); u.setAttribute('height',sz); u.setAttribute('style','color:#efeee8');
+      g.appendChild(u); host.appendChild(g); cx+=100+gap; return;
+    }
+    G[c].s.forEach(function(sg){
+      var x1=(cx+sg[0])*S, y1=y0+sg[1]*S, x2=(cx+sg[2])*S, y2=y0+sg[3]*S;
+      var L=Math.hypot(x2-x1,y2-y1), a=Math.atan2(y2-y1,x2-x1)*180/Math.PI + (rnd()-.5)*2.4;
+      var w=T*S, h=w/2, pts=[], k;
+      // torn left end
+      for(k=0;k<=5;k++) pts.push([-h+rnd()*3.2, -h+k*w/5]);
+      // torn right end
+      for(k=5;k>=0;k--) pts.push([L+h-rnd()*3.2, -h+k*w/5]);
+      var p=pts.map(function(q){return q[0].toFixed(1)+','+q[1].toFixed(1)}).join(' ');
+      var g=document.createElementNS(ns,'g');
+      g.setAttribute('transform','translate('+x1.toFixed(1)+','+y1.toFixed(1)+') rotate('+a.toFixed(2)+')');
+      g.setAttribute('filter','url(#tapeShadow)');
+      var inner=document.createElementNS(ns,'g'); inner.setAttribute('class','strip'); inner.style.animationDelay=(n*0.12)+'s';
+      var poly=document.createElementNS(ns,'polygon'); poly.setAttribute('points',p); poly.setAttribute('fill',sg[4]?'url(#tapeRed)':'url(#tapeFill)');
+      var wv=document.createElementNS(ns,'polygon'); wv.setAttribute('points',p); wv.setAttribute('fill','url(#weave)');
+      var sh=document.createElementNS(ns,'rect'); sh.setAttribute('x',-h); sh.setAttribute('y',-h+1.5); sh.setAttribute('width',L+w); sh.setAttribute('height',2.2); sh.setAttribute('fill','#fff'); sh.setAttribute('opacity','.35');
+      inner.appendChild(poly); inner.appendChild(wv); inner.appendChild(sh); g.appendChild(inner); host.appendChild(g); n++;
+    });
+    cx+=G[c].w+gap;
+  });
+
+  // S: place the dribble trail at the end of the signature
+  function placeTrail(){
+    var t=document.getElementById('sigText'), e=t.getEndPositionOfChar(t.getNumberOfChars()-1);
+    document.getElementById('sigTrail').setAttribute('transform','translate('+(e.x-10)+','+(e.y-62)+')');
+  }
+  (document.fonts?document.fonts.ready:Promise.resolve()).then(function(){
+    placeTrail();
+    // ?still freezes every concept on its key frame (for preview images)
+    if(location.search.indexOf('still')>-1){
+      var T=[4.6,5,5,2,6,2.2,4];
+      document.querySelectorAll('.card').forEach(function(c,i){
+        var s=c.querySelector('svg.art'); if(s){s.pauseAnimations(); s.setCurrentTime(T[i]);}
+        c.getAnimations({subtree:true}).forEach(function(a){a.pause(); a.currentTime=T[i]*1000;});
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

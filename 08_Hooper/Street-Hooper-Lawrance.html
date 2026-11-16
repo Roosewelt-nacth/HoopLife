@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street Hooper · Lawrance · Design sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  html,body { margin:0; background:#111215; color:#f3f1ec; font-family:"Archivo",system-ui,sans-serif; color-scheme:dark; }
+  .in { max-width:1500px; margin:0 auto; padding:0 16px; }
+  header { padding:20px 0 12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:end; }
+  .label { font:700 11px "JetBrains Mono",monospace; letter-spacing:.14em; text-transform:uppercase; color:#9c9ea6; }
+  h1 { margin:4px 0 0; font:900 clamp(24px,4vw,38px) "Archivo"; letter-spacing:-.02em; }
+  button { font:700 13px "Archivo"; color:#f3f1ec; background:#D7262E; border:0; border-radius:999px; padding:10px 18px; cursor:pointer; }
+  #wrap { background:#f6f3ec; border-radius:10px; overflow:hidden; box-shadow:0 20px 80px rgba(0,0,0,.5); }
+  canvas#sheet { display:block; width:100%; height:auto; }
+  #stage { display:none; }
+  .note { color:#9c9ea6; font-size:14px; padding:14px 0 40px; max-width:80ch; line-height:1.5; }
+  body.shot header, body.shot .note { display:none; } body.shot .in { max-width:none; padding:0; } body.shot #wrap { border-radius:0; box-shadow:none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="in">
+  <header><div><div class="label">HoopLife · Design sheet</div><h1>Street Hooper · Lawrance</h1></div><button id="dl" type="button">Download PNG</button></header>
+  <div id="wrap"><canvas id="sheet" width="2300" height="1250"></canvas></div>
+  <p class="note">A realistic-proportion 3D character built from reference photos of the real outfit (hooded jersey with a 23, black cargo joggers, white and grey sneakers, red mask with white eyes), drawn through a pencil-and-wash shader. The layout follows the "Street Hooper" sheet by @lattevisu as a reference. Original artwork.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function () {
+  "use strict";
+  var V3 = THREE.Vector3;
+  if (location.hash.indexOf("shot") >= 0) document.body.classList.add("shot");
+  var stage = document.getElementById("stage");
+  var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.outputEncoding = THREE.sRGBEncoding; stage.appendChild(renderer.domElement);
+  var scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.06).texture;
+  var kl = new THREE.DirectionalLight(0xffffff, 2.2); kl.position.set(3, 6, 5); scene.add(kl);
+  var fl = new THREE.DirectionalLight(0xffffff, 0.9); fl.position.set(-4, 2, 3); scene.add(fl);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.6));
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // ---------- materials ----------
+  function mat(c, o) { return new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0, envMapIntensity: 0.35 }, o || {})); }
+  var M = {
+    hood: mat(0x121215, { roughness: 0.85 }), pants: mat(0x16161a, { roughness: 0.8 }), rib: mat(0x0c0c0f, { roughness: 0.9 }),
+    skin: mat(0x5a3622, { roughness: 0.55 }), hair: mat(0x0b0a0a, { roughness: 0.9 }), mask: mat(0xc4121b, { roughness: 0.5 }),
+    lens: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.3 }), line: new THREE.MeshBasicMaterial({ color: 0x0c0c0e }),
+    sock: mat(0xf3f3f0, { roughness: 0.85 }), shoe: mat(0xf2f2ef, { roughness: 0.5 }), shoe2: mat(0x8c9096, { roughness: 0.55 }), sole: mat(0xe6e6e1, { roughness: 0.6 }), lace: mat(0x2a2a2e, { roughness: 0.7 }), cord: mat(0xe9e9e4, { roughness: 0.7 })
+  };
+  function grp(p, x, y, z) { var g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); p.add(g); return g; }
+  function add(geo, m, p, x, y, z) { var o = new THREE.Mesh(geo, m); o.position.set(x || 0, y || 0, z || 0); o.castShadow = true; p.add(o); return o; }
+  function ell(rx, ry, rz) { var g = new THREE.SphereGeometry(1, 48, 32); g.scale(rx, ry, rz); return g; }
+  function limb(rt, rb, len, seg) { var g = new THREE.CylinderGeometry(rt, rb, len, seg || 28, 1); g.translate(0, -len / 2, 0); return g; }
+  function lathe(pts, seg) { return new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 56); }
+
+  // ---------- rig ----------
+  var root = grp(scene, 0, 0, 0), hips = grp(root, 0, 0.98, 0), spine = grp(hips, 0, 0.06, 0), chest = grp(spine, 0, 0.16, 0), neck = grp(chest, 0, 0.4, 0), head = grp(neck, 0, 0.07, 0); head.scale.setScalar(1.16);
+  // torso: oversized hooded jersey, elliptical section
+  var torso = add(lathe([[0, -0.3], [0.226, -0.3], [0.24, -0.25], [0.232, -0.06], [0.226, 0.1], [0.234, 0.24], [0.21, 0.35], [0.12, 0.405], [0.06, 0.425], [0, 0.425]], 64), M.hood, chest); torso.scale.set(1.0, 1, 0.7);
+  var hemRib = add(lathe([[0.222, -0.3], [0.236, -0.3], [0.236, -0.255], [0.222, -0.255]], 64), M.rib, chest); hemRib.scale.set(1.0, 1, 0.7);
+  var pelvis = add(lathe([[0, -0.12], [0.17, -0.12], [0.188, -0.02], [0.18, 0.08], [0, 0.08]], 56), M.pants, hips); pelvis.scale.set(1.05, 1, 0.78);
+  var pocket = add(new THREE.BoxGeometry(0.2, 0.09, 0.03), M.rib, chest, 0, -0.1, 0.17); pocket.rotation.x = -0.1;
+  [-1, 1].forEach(function (s) { add(new THREE.CapsuleGeometry(0.0055, 0.15, 4, 8), M.cord, chest, s * 0.035, 0.28, 0.168).rotation.z = s * 0.05; });
+  // back print on the hooded jersey: the number 23 (name left generic)
+  (function () { var c = document.createElement("canvas"); c.width = c.height = 256; var x = c.getContext("2d"); x.textAlign = "center"; x.font = "900 34px Archivo, Arial, sans-serif"; x.fillStyle = "#e8c35a"; x.fillText("HOOPLIFE", 128, 48);
+    x.font = "900 170px Archivo, Arial, sans-serif"; x.lineWidth = 12; x.strokeStyle = "#e8c35a"; x.strokeText("23", 128, 205); x.fillStyle = "#c4121b"; x.fillText("23", 128, 205);
+    var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; var pl = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.28), new THREE.MeshBasicMaterial({ map: t, transparent: true })); pl.position.set(0, 0.07, -0.168); pl.rotation.y = Math.PI; chest.add(pl); })();
+  // shoulders and arms
+  function arm(s) {
+    var sh = grp(chest, s * 0.225, 0.335, 0); add(ell(0.062, 0.06, 0.062), M.hood, sh, 0, 0, 0);
+    add(limb(0.068, 0.058, 0.3), M.hood, sh); var el = grp(sh, 0, -0.3, 0); add(new THREE.SphereGeometry(0.058, 20, 14), M.hood, el);
+    add(limb(0.058, 0.05, 0.25), M.hood, el); add(limb(0.052, 0.052, 0.045), M.rib, el, 0, -0.245, 0);
+    var wr = grp(el, 0, -0.27, 0), hand = grp(wr, 0, -0.01, 0);
+    var palm = add(ell(0.04, 0.052, 0.022), M.skin, hand, 0, -0.045, 0.004);
+    var fingers = []; for (var f = 0; f < 4; f++) { var fj = grp(hand, s * (-0.026 + f * 0.0175) * -1, -0.09, 0.005); add(new THREE.CapsuleGeometry(0.0095, 0.04 - Math.abs(f - 1.4) * 0.004, 4, 10), M.skin, fj, 0, -0.026, 0); fingers.push(fj); }
+    var th = grp(hand, s * -0.034, -0.05, 0.012); add(new THREE.CapsuleGeometry(0.011, 0.035, 4, 10), M.skin, th, 0, -0.018, 0); th.rotation.set(0.3, 0, s * -0.7);
+    return { sh: sh, el: el, wr: wr, hand: hand, fingers: fingers, th: th };
+  }
+  var AL = arm(1), AR = arm(-1);
+  // legs: loose black cargo joggers, ribbed cuff, white sock, white and grey sneakers
+  function leg(s) {
+    var hp = grp(hips, s * 0.095, -0.04, 0); add(limb(0.112, 0.082, 0.45), M.pants, hp); add(new THREE.BoxGeometry(0.045, 0.13, 0.1), M.rib, hp, s * 0.1, -0.22, 0.0);
+    var kn = grp(hp, 0, -0.45, 0); add(new THREE.SphereGeometry(0.082, 20, 14), M.pants, kn); add(limb(0.08, 0.06, 0.4), M.pants, kn); add(limb(0.064, 0.064, 0.05), M.rib, kn, 0, -0.395, 0);
+    var an = grp(kn, 0, -0.44, 0); add(limb(0.05, 0.05, 0.075), M.sock, an, 0, 0.03, 0);
+    var upper = add(ell(0.062, 0.062, 0.135), M.shoe, an, 0, -0.022, 0.05), toe = add(ell(0.06, 0.05, 0.085), M.shoe, an, 0, -0.034, 0.125);
+    add(ell(0.065, 0.034, 0.1), M.shoe2, an, 0, -0.04, 0.02); add(ell(0.036, 0.04, 0.06), M.shoe2, an, 0, -0.012, -0.05);   // grey side panel and heel counter
+    add(new THREE.BoxGeometry(0.1, 0.03, 0.285), M.sole, an, 0, -0.078, 0.05); add(ell(0.03, 0.012, 0.07), M.lace, an, 0, 0.012, 0.075);
+    return { hp: hp, kn: kn, an: an };
+  }
+  var LL = leg(1), RL = leg(-1);
+  // head: skin, hair, hood with a face window, red mask with white lens eyes
+  add(new THREE.CylinderGeometry(0.052, 0.06, 0.1, 20), M.skin, neck, 0, 0.03, 0);
+  var skull = add(ell(0.094, 0.118, 0.104), M.skin, head, 0, 0.115, 0.0);
+  var hairG = grp(head, 0, 0.115, 0), hr = rng(5); for (var hi = 0; hi < 170; hi++) { var a = hr() * 6.283, b = Math.acos(1 - hr() * 1.05), rx = 0.105, rr = 0.025 + hr() * 0.014; var hp0 = new V3(Math.sin(b) * Math.cos(a) * rx, Math.cos(b) * 0.125, Math.sin(b) * Math.sin(a) * rx * 1.04); if (hp0.y < 0.02 && hp0.z > 0) continue; add(new THREE.SphereGeometry(rr, 8, 6), M.hair, hairG, hp0.x, hp0.y, hp0.z); }
+  function cutHood() { var m = M.hood.clone(); m.onBeforeCompile = function (sh) { sh.vertexShader = "varying vec3 vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position;"); sh.fragmentShader = "varying vec3 vL;\n" + sh.fragmentShader.replace("void main() {", "void main() {\nif (vL.z > 0.03) { float ex = vL.x / 0.094, ey = (vL.y - 0.108) / 0.122; if (ex * ex + ey * ey < 1.0) discard; }"); }; m.customProgramCacheKey = function () { return "hoodcut"; }; return m; }
+  var hoodUp = grp(head, 0, 0, 0);
+  add(ell(0.138, 0.165, 0.152), cutHood(), hoodUp, 0, 0.125, -0.01);
+  var maskG = grp(hoodUp, 0, 0, 0); add(ell(0.098, 0.124, 0.108), M.mask, maskG, 0, 0.108, 0.046);
+  [-1, 1].forEach(function (s) { var rx = 0.098, ry = 0.124, rz = 0.108, x = s * 0.044, y = 0.15, z = 0.046 + rz * Math.sqrt(Math.max(0.05, 1 - Math.pow(x / rx, 2) - Math.pow((y - 0.108) / ry, 2)));
+    var P = [[-0.026, -0.017], [-0.006, 0.006], [0.022, 0.02], [0.034, 0.012], [0.03, -0.004], [0.006, -0.02]].map(function (p) { return new THREE.Vector2(s * -p[0] * -1 * (s > 0 ? 1 : 1), p[1]); }); P = [[-0.03, -0.016], [-0.005, 0.004], [0.022, 0.02], [0.036, 0.012], [0.03, -0.006], [0.006, -0.02]].map(function (p) { return new THREE.Vector2(s * p[0], p[1]); }); if (s < 0) P.reverse();
+    var shp = new THREE.Shape(P), ln = new THREE.Mesh(new THREE.ShapeGeometry(shp), M.line); ln.scale.set(1.4, 1.7, 1); ln.position.set(x, y, z + 0.002); ln.rotation.y = s * 0.38; ln.rotation.z = s * -0.12; maskG.add(ln);
+    var le = new THREE.Mesh(new THREE.ShapeGeometry(shp), M.lens); le.position.set(x, y, z + 0.004); le.rotation.y = s * 0.38; le.rotation.z = s * -0.12; maskG.add(le); });
+  var hoodDrape = add(ell(0.13, 0.07, 0.09), M.hood, neck, 0, 0.0, -0.075); hoodDrape.visible = false;
+  function headMode(m) { hoodUp.visible = (m === "hood"); hairG.visible = (m === "bare"); skull.visible = (m === "bare"); hoodDrape.visible = (m === "bare"); }
+  headMode("hood");
+
+  // ---------- the ball ----------
+  var BWd = 1024, BHt = 512, bc = document.createElement("canvas"); bc.width = BWd; bc.height = BHt; var bx = bc.getContext("2d");
+  var img = bx.createImageData(BWd, BHt), d = img.data, SEAM = 0.022;
+  for (var j = 0; j < BHt; j++) {
+    var th = (j + 0.5) / BHt * Math.PI, st = Math.sin(th), ny = Math.cos(th);
+    for (var i = 0; i < BWd; i++) {
+      var ph = (i + 0.5) / BWd * Math.PI * 2, nx = -Math.cos(ph) * st, nz = Math.sin(ph) * st;
+      var eq = Math.abs(ny), mer = Math.abs(nx);                                   // horizontal seam (normal Y), vertical seam through front and back (normal X)
+      var cy = ny * 1.18, ca = Math.acos(Math.min(1, Math.abs(nx) / Math.sqrt(nx * nx + cy * cy + nz * nz)));   // angle from the left/right axis, so they never touch the vertical seam
+      var side = Math.abs(ca - 0.92);                                              // curved seams: rings round the left and right panels
+      var dist = Math.min(eq, mer, side), k = (j * BWd + i) * 4;
+      var grain = 0.9 + 0.1 * Math.sin(i * 2.7 + j * 1.3) * Math.cos(i * 1.1 - j * 2.9), panel = 0.94 + 0.06 * (Math.abs(nz) + Math.abs(nx)) * 0.5;
+      var r = 191 * grain * panel, g = 82 * grain * panel, b = 27 * grain * panel;
+      if (dist < SEAM) { var e = Math.min(1, (SEAM - dist) / 0.006); r += (24 - r) * e; g += (16 - g) * e; b += (12 - b) * e; }
+      else if (dist < SEAM + 0.01) { var sh = 1 - (dist - SEAM) / 0.01; r *= 1 - 0.25 * sh; g *= 1 - 0.25 * sh; b *= 1 - 0.25 * sh; }   // seams sit in a groove
+      d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+    }
+  }
+  bx.putImageData(img, 0, 0);
+  for (var pb = 0; pb < 26000; pb++) { bx.fillStyle = "rgba(0,0,0," + (Math.random() * 0.1) + ")"; bx.beginPath(); bx.arc(Math.random() * BWd, Math.random() * BHt, 1.1, 0, 7); bx.fill(); }   // pebbled leather
+  // HoopLife heartbeat replaces the front stretch of the horizontal seam (front = +Z = u 0.25)
+  var cx0 = BWd * 0.25, cy0 = BHt / 2;
+  bx.fillStyle = "#bf521b"; bx.fillRect(cx0 - 64, cy0 - 7, 128, 14); bx.fillRect(cx0 - 8, cy0 - 40, 16, 80);   // the B1 logo: the pulse breaks through both seams at the front
+  bx.strokeStyle = "#ffffff"; bx.lineWidth = 9; bx.lineJoin = "round"; bx.lineCap = "round"; bx.beginPath();
+  [[-62, 0], [-20, 0], [-8, -26], [8, 30], [20, 0], [62, 0]].forEach(function (p, q) { bx[q ? "lineTo" : "moveTo"](cx0 + p[0], cy0 + p[1]); }); bx.stroke();
+  var bt = new THREE.CanvasTexture(bc); bt.encoding = THREE.sRGBEncoding; bt.anisotropy = 8;
+  var ball = new THREE.Mesh(new THREE.SphereGeometry(0.12, 48, 32), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.6, envMapIntensity: 0.3 })); ball.visible = false; scene.add(ball);
+  var rimMesh = new THREE.Mesh(new THREE.TorusGeometry(0.23, 0.012, 10, 40), new THREE.MeshStandardMaterial({ color: 0xd9531e, roughness: 0.4 })); rimMesh.rotation.x = Math.PI / 2; rimMesh.visible = false; scene.add(rimMesh);
+
+  // ---------- poses ----------
+  var J = [hips, spine, chest, neck, head, AL.sh, AL.el, AL.wr, AR.sh, AR.el, AR.wr, LL.hp, LL.kn, LL.an, RL.hp, RL.kn, RL.an];
+  function setGrip(A, k) { A.fingers.forEach(function (f) { f.rotation.x = -k; }); A.th.rotation.x = 0.3 - k * 0.6; }
+  function setPose(name) {
+    J.forEach(function (j) { j.rotation.set(0, 0, 0); }); hips.position.y = 0.98; root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); ball.visible = false; rimMesh.visible = false; setGrip(AL, 0.15); setGrip(AR, 0.15);
+    LL.hp.rotation.z = 0.05; RL.hp.rotation.z = -0.05; LL.an.rotation.z = -0.03; RL.an.rotation.z = 0.03;
+    AL.sh.rotation.z = 0.1; AR.sh.rotation.z = -0.1; AL.el.rotation.x = -0.18; AR.el.rotation.x = -0.18; head.rotation.x = 0.02;
+    if (name === "hold") { AR.sh.rotation.set(-0.35, 0, -0.18); AR.el.rotation.x = -0.9; setGrip(AR, 0.8); head.rotation.x = 0.1; LL.hp.rotation.x = -0.05; RL.kn.rotation.x = 0.1; }
+    else if (name === "dribble") { hips.position.y = 0.92; spine.rotation.x = 0.22; head.rotation.x = -0.15; LL.hp.rotation.set(-0.5, 0, 0.1); LL.kn.rotation.x = 0.7; RL.hp.rotation.set(0.25, 0, -0.1); RL.kn.rotation.x = 0.4; AR.sh.rotation.set(-0.7, 0, -0.25); AR.el.rotation.x = -0.9; setGrip(AR, 0.5); AL.sh.rotation.set(-0.9, 0, 0.5); AL.el.rotation.x = -1.2; }
+    else if (name === "hang") { root.position.y = 0.52; spine.rotation.set(-0.05, 0, 0.08); head.rotation.x = -0.35; AR.sh.rotation.set(-3.05, 0, -0.1); AR.el.rotation.x = -0.05; setGrip(AR, 1.1); AL.sh.rotation.set(-0.9, 0, 0.45); AL.el.rotation.x = -2.2; setGrip(AL, 1.4); LL.hp.rotation.set(-0.95, 0, 0.12); LL.kn.rotation.x = 1.1; RL.hp.rotation.set(0.12, 0, -0.1); RL.kn.rotation.x = 0.7; }
+    else if (name === "shot") { root.position.y = 0.18; hips.position.y = 0.96; head.rotation.x = -0.25; AL.sh.rotation.set(-2.5, 0, 0.3); AL.el.rotation.x = -0.4; AR.sh.rotation.set(-2.3, 0, -0.2); AR.el.rotation.x = -0.3; LL.hp.rotation.set(-0.25, 0, 0.08); LL.kn.rotation.x = 0.5; RL.hp.rotation.x = 0.1; RL.kn.rotation.x = 0.3; }
+    else if (name === "cross") { hips.position.y = 0.86; spine.rotation.x = 0.3; head.rotation.x = -0.15; LL.hp.rotation.set(-0.35, 0, 0.45); LL.kn.rotation.x = 0.8; RL.hp.rotation.set(-0.35, 0, -0.45); RL.kn.rotation.x = 0.8; AR.sh.rotation.set(-0.35, 0, -1.0); AR.el.rotation.x = -0.4; AL.sh.rotation.set(-0.8, 0, 0.6); AL.el.rotation.x = -1.0; }
+    scene.updateMatrixWorld(true);
+  }
+  function worldOf(o) { scene.updateMatrixWorld(true); return o.getWorldPosition(new V3()); }
+  // ---------- pencil shader ----------
+  var rts = {}, nMat = new THREE.MeshNormalMaterial();
+  function rt(w, h, tag) { var k = w + "x" + h + tag; return rts[k] || (rts[k] = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat })); }
+  var qScene = new THREE.Scene(), qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  var post = new THREE.ShaderMaterial({
+    uniforms: { tN: { value: null }, tC: { value: null }, res: { value: new THREE.Vector2(1, 1) }, seed: { value: 1 }, thick: { value: 1.3 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: [
+      "uniform sampler2D tN, tC; uniform vec2 res; uniform float seed, thick; varying vec2 vUv;",
+      "float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+      "float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }",
+      "vec4 N(vec2 uv){ return texture2D(tN, uv); }",
+      "void main(){",
+      "  vec2 px = 1.0 / res; vec2 uv = vUv;",
+      "  vec2 wob = vec2(vn(uv * res * 0.018 + seed), vn(uv * res * 0.018 + seed + 17.0)) - 0.5; uv += wob * px * 3.2;",
+      "  vec4 c0 = N(uv); float t = thick;",
+      "  vec4 a = N(uv + px * vec2(-t, -t)), b = N(uv + px * vec2(0.0, -t)), c = N(uv + px * vec2(t, -t)), d = N(uv + px * vec2(-t, 0.0)), e = N(uv + px * vec2(t, 0.0)), f = N(uv + px * vec2(-t, t)), g = N(uv + px * vec2(0.0, t)), hh = N(uv + px * vec2(t, t));",
+      "  vec4 gx = (c + 2.0 * e + hh) - (a + 2.0 * d + f); vec4 gy = (f + 2.0 * g + hh) - (a + 2.0 * b + c);",
+      "  float edge = length(gx.rgb) + length(gy.rgb) + 3.2 * (abs(gx.a) + abs(gy.a));",
+      "  float line = smoothstep(0.7, 1.7, edge);",
+      "  float grain = 0.5 + 0.5 * vn(uv * res * 0.8 + seed * 3.0); line *= mix(0.5, 1.0, grain);",
+      "  vec4 cc = texture2D(tC, uv); float L = dot(cc.rgb, vec3(0.299, 0.587, 0.114));",
+      "  float body = c0.a;",
+      "  vec3 wash = mix(vec3(1.0), pow(max(cc.rgb, vec3(0.0)), vec3(0.88)), 0.95);",
+      "  vec3 col = vec3(0.965, 0.95, 0.92); col = mix(col, col * wash, body * 0.9);",
+      "  float dark = 1.0 - pow(clamp(L, 0.0, 1.0), 0.45); vec2 p = uv * res;",
+      "  float h1 = abs(sin((p.x + p.y) * 0.62 + vn(p * 0.05) * 3.0)); float h2 = abs(sin((p.x - p.y) * 0.62 + vn(p * 0.05 + 9.0) * 3.0));",
+      "  float s1 = step(0.8, h1) * step(0.3, dark); float s2 = step(0.8, h2) * step(0.55, dark); float s3 = step(0.5, h1) * step(0.78, dark);",
+      "  float hatch = max(max(s1 * 0.5, s2 * 0.55), s3 * 0.6) * body;",
+      "  vec3 pencil = vec3(0.12, 0.12, 0.15);",
+      "  col = mix(col, pencil, hatch * (0.6 + 0.4 * grain)); col = mix(col, pencil, clamp(line, 0.0, 1.0) * 0.94);",
+      "  float alpha = clamp(max(body * 0.94, line), 0.0, 1.0);",
+      "  gl_FragColor = vec4(col, alpha);",
+      "}"].join("\n")
+  });
+  var qMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); qMesh.frustumCulled = false; qScene.add(qMesh);
+  var seedN = 1;
+  function shoot(cam, w, h, S) {                       // returns a canvas of w*S x h*S with a transparent background
+    var W = Math.round(w * S), H = Math.round(h * S), A = rt(W, H, "a"), B = rt(W, H, "b"), C = rt(W, H, "c");
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(A); renderer.clear(); scene.overrideMaterial = nMat; renderer.render(scene, cam); scene.overrideMaterial = null;
+    renderer.setRenderTarget(B); renderer.clear(); renderer.render(scene, cam);
+    post.uniforms.tN.value = A.texture; post.uniforms.tC.value = B.texture; post.uniforms.res.value.set(W, H); post.uniforms.seed.value = (seedN += 7.3); post.uniforms.thick.value = 1.1 * S;
+    renderer.setRenderTarget(C); renderer.clear(); renderer.render(qScene, qCam); renderer.setRenderTarget(null);
+    var buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(C, 0, 0, W, H, buf);
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var cx = cv.getContext("2d"), img = cx.createImageData(W, H);
+    for (var y = 0; y < H; y++) { var src = (H - 1 - y) * W * 4, dst = y * W * 4; for (var x = 0; x < W * 4; x++) img.data[dst + x] = buf[src + x]; }
+    cx.putImageData(img, 0, 0); return cv;
+  }
+  function ortho(cx, cy, ch, w, h, dist) { var cw = ch * w / h, c = new THREE.OrthographicCamera(-cw / 2, cw / 2, ch / 2, -ch / 2, 0.1, 40); c.position.set(cx, cy, dist || 12); c.lookAt(cx, cy, 0); return c; }
+  function fit(obj, w, h, m) { var b = new THREE.Box3().setFromObject(obj), s = b.getSize(new V3()), c = b.getCenter(new V3()); return ortho(c.x, c.y, Math.max(s.y, s.x * h / w) * (m || 1.12), w, h); }
+  function persp(fov, w, h, px, py, pz, tx, ty, tz) { var c = new THREE.PerspectiveCamera(fov, w / h, 0.1, 60); c.position.set(px, py, pz); c.lookAt(tx, ty, tz); return c; }
+
+
+
+  // ---------- the views ----------
+  var S = 1.6, VW = {};
+  function bodyBox() { return new THREE.Box3().setFromObject(root); }
+  function build() {
+    var out = {}, box, BH;
+    setPose("hold"); box = bodyBox(); BH = box.max.y - box.min.y; out.BH = BH; out.heads = BH / (0.236 * 1.16);
+    // 01 head study: masked front, masked three-quarter, bare back of the head (curly hair)
+    [["h_front", 0, "hood"], ["h_tq", 0.8, "hood"], ["h_back", Math.PI, "bare"]].forEach(function (v) { setPose("stance"); headMode(v[2]); root.rotation.y = v[1]; scene.updateMatrixWorld(true); var hp = worldOf(head); out[v[0]] = shoot(ortho(hp.x, hp.y + 0.12, 0.46, 220, 270), 220, 270, S); }); headMode("hood");
+    // 02 uniform detail: hooded jersey back with the 23, joggers, hand and cuff
+    setPose("stance"); root.rotation.y = Math.PI; scene.updateMatrixWorld(true); out.jersey = shoot(ortho(0, 1.28, 0.6, 220, 270), 220, 270, S);
+    setPose("stance"); root.rotation.y = 0.5; scene.updateMatrixWorld(true); out.pants = shoot(ortho(0, 0.62, 0.95, 220, 270), 220, 270, S);
+    setPose("hold"); root.rotation.y = 0.9; scene.updateMatrixWorld(true); var wp = worldOf(AR.wr); out.hand = shoot(ortho(wp.x, wp.y - 0.06, 0.34, 220, 270), 220, 270, S);
+    // 03 turnaround
+    [["t_front", 0], ["t_side", Math.PI / 2], ["t_back", Math.PI]].forEach(function (v) { setPose("stance"); root.rotation.y = v[1]; scene.updateMatrixWorld(true); out[v[0]] = shoot(ortho(0, 0.95, 2.05, 210, 430), 210, 430, S); });
+    // 04 footwear
+    [["f_side", Math.PI / 2], ["f_back", Math.PI], ["f_tq", 0.6]].forEach(function (v) { setPose("stance"); root.rotation.y = v[1]; scene.updateMatrixWorld(true); var ap = worldOf(RL.an); out[v[0]] = shoot(ortho(ap.x, ap.y - 0.01, 0.27, 210, 160), 210, 160, S); });
+    // 05 note pose
+    setPose("dribble"); root.rotation.y = 0.5; scene.updateMatrixWorld(true); var hp2 = worldOf(AR.hand); ball.visible = true; ball.position.set(hp2.x, hp2.y - 0.17, hp2.z + 0.02); out.note = shoot(ortho(0, 0.9, 1.9, 200, 260), 200, 260, S);
+    // hero: hanging from the rim, seen from slightly below (the pose from the reference photo)
+    setPose("hang"); root.rotation.y = -0.25; scene.updateMatrixWorld(true); var hh = worldOf(AR.hand); rimMesh.visible = true; rimMesh.position.set(hh.x - 0.02, hh.y + 0.1, hh.z + 0.12);
+    out.hero = shoot(persp(27, 700, 1100, 1.5, 0.3, 4.7, 0, 1.5, 0), 700, 1100, S); rimMesh.visible = false;
+    return out;
+  }
+
+  // ---------- the sheet ----------
+  var CW = 2300, CH = 1250, cvs = document.getElementById("sheet"), g = cvs.getContext("2d"), PEN = "#26262c", FAINT = "rgba(38,38,44,.38)";
+  function T(str, x, y, font, col, al) { g.font = font; g.fillStyle = col || PEN; g.textAlign = al || "left"; g.fillText(str, x, y); }
+  function ln(x1, y1, x2, y2, w, col) { g.strokeStyle = col || PEN; g.lineWidth = w || 1.6; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  function arrow(x1, y1, cx, cy, x2, y2) { g.strokeStyle = PEN; g.lineWidth = 1.7; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(cx, cy, x2, y2); g.stroke(); var a = Math.atan2(y2 - cy, x2 - cx); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 11 * Math.cos(a - 0.45), y2 - 11 * Math.sin(a - 0.45)); g.moveTo(x2, y2); g.lineTo(x2 - 11 * Math.cos(a + 0.45), y2 - 11 * Math.sin(a + 0.45)); g.stroke(); }
+  function cross(x, y, r) { r = r || 12; g.strokeStyle = FAINT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
+  function label(str, x, y) { T(str, x, y, "700 13px 'JetBrains Mono', monospace", FAINT); }
+  function cap(str, x, y, sz) { T(str, x, y, "700 " + (sz || 24) + "px Caveat, cursive"); }
+  function cell(img, x, y, w, h) { g.strokeStyle = "rgba(38,38,44,.16)"; g.lineWidth = 1.2; g.strokeRect(x, y, w, h); g.drawImage(img, x, y, w, h); }
+  function ruler(x, y0, y1, n) { ln(x, y0, x, y1, 1.4, FAINT); for (var i = 0; i <= n; i++) { var y = y0 + (y1 - y0) * i / n, long = i % 5 === 0; ln(x - (long ? 12 : 6), y, x, y, 1.2, FAINT); } }
+  function sheet(V) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#f6f3ec"; g.fillRect(0, 0, CW, CH);
+    var r = 11; for (var i = 0; i < 60000; i++) { r = (r * 16807) % 2147483647; var a = r / 2147483647; r = (r * 16807) % 2147483647; var b = r / 2147483647; g.fillStyle = "rgba(90,70,40," + (0.012 + a * 0.03) + ")"; g.fillRect(a * CW, b * CH, 1.2, 1.2); }
+    [[34, 34], [CW - 34, 34], [34, CH - 34], [CW - 34, CH - 34], [CW / 2, 34], [CW / 2, CH - 34], [770, CH / 2], [1530, CH / 2]].forEach(function (p) { cross(p[0], p[1]); });
+    g.strokeStyle = "rgba(38,38,44,.25)"; g.lineWidth = 1.4; g.strokeRect(20, 20, CW - 40, CH - 40);
+    T("Street Hooper", 70, 108, "900 62px Archivo, sans-serif"); ln(70, 126, 760, 126, 1.5, FAINT);
+    label("CHARACTER", 70, 158); T("Lawrance", 220, 158, "700 22px Caveat, cursive"); label("CONCEPT", 420, 158); T("masked street hooper", 520, 158, "700 22px Caveat, cursive");
+    label("BASE", 70, 190); T("Chennai concrete courts", 220, 190, "700 22px Caveat, cursive"); label("ID", 560, 190); T("HL-01", 600, 190, "700 22px Caveat, cursive");
+    label("[01]  HEAD STUDY", 70, 262); [["h_front", 70], ["h_tq", 310], ["h_back", 550]].forEach(function (h) { cell(V[h[0]], h[1], 280, 220, 270); });
+    cap("red mask,", 74, 574); cap("white eyes", 74, 602); cap("hood up", 314, 574); cap("curly hair, hood down", 554, 574, 22); cap("(from behind)", 554, 600, 22);
+    label("[02]  UNIFORM DETAIL", 70, 670); cell(V.jersey, 70, 688, 220, 270); cell(V.pants, 310, 688, 220, 270); cell(V.hand, 550, 688, 220, 270);
+    cap("hooded jersey, 23", 72, 984, 22); cap("cargo joggers", 312, 984, 22); cap("ribbed cuff, hands", 552, 984, 22);
+    cap("from his own photos:", 74, 1050, 26); cap("black hooded jersey with a 23,", 74, 1080, 26); cap("black cargo joggers, white + grey sneakers.", 74, 1110, 26);
+    T("MADE BY HOOPLIFE", 70, 1212, "700 13px 'JetBrains Mono', monospace", FAINT);
+    ruler(800, 130, 1190, 20); label("HEAD", 806, 168); label("2 HEADS", 806, 560); T("≈ " + V.heads.toFixed(1) + " heads tall", 812, 1205, "700 22px Caveat, cursive");
+    g.drawImage(V.hero, 810, 80, 700, 1100);
+    g.save(); g.translate(1290, 230); g.rotate(-0.17); cap("One court.", 0, 0, 34); cap("One family.", 14, 38, 34); g.restore();
+    label("[03]  TURNAROUND", 1560, 100); [["t_front", "front"], ["t_side", "side"], ["t_back", "back"]].forEach(function (t, i) { var x = 1560 + i * 230; cell(V[t[0]], x, 118, 210, 430); cap(t[1], x + 6, 540, 22); });
+    ln(2262, 130, 2262, 540, 1.4, FAINT); ln(2254, 130, 2270, 130, 1.4, FAINT); ln(2254, 540, 2270, 540, 1.4, FAINT);
+    label("[04]  FOOTWEAR DETAIL", 1560, 610); [["f_side", "side view"], ["f_back", "back view"], ["f_tq", "detail"]].forEach(function (t, i) { var x = 1560 + i * 230; cell(V[t[0]], x, 628, 210, 160); cap(t[1], x + 6, 812, 22); });
+    label("[05]  NOTES", 1560, 880); cell(V.note, 2040, 892, 200, 260);
+    ["mask on, hood up, always.", "the ball never far from his hand:", "crossover, spin, behind the back,", "and hanging on the rim.", "captions pop in black labels,", "like his reels."].forEach(function (n, i) { cap("· " + n, 1560, 930 + i * 34, 25); });
+  }
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { var V0 = build(); window.__V = V0; sheet(V0); document.title = "Street Hooper · SHEET READY"; });
+  document.getElementById("dl").addEventListener("click", function () { cvs.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "street-hooper-lawrance-sheet.png"; a.click(); }); });
+})();
+</script>
+</body>
+</html>

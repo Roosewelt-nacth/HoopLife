@@ -6,3 +6,11 @@ __pycache__/
 *.pyc
 Thumbs.db
 .DS_Store
+tools/skills/
+
+# large originals kept locally (GitHub 100 MB limit); previews are committed instead
+10_Learning/week-01/week-01_moodboard_*.png*
+04_Reveal-3D/huashu/frames/
+04_Reveal-3D/huashu/__pycache__/
+11_Draft/chk.js
+04_Reveal-3D/huashu/*.mp4

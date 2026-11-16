@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HoopLife Intro Shot 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@600;800;900&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  /* Layout: a 9:16 cinema frame centred on a dark page, simple transport controls under it. Single deliberate dark look. */
+  :root { --bg: #0b0c0f; --line: #2a2b31; --fg: #f3f1ec; --muted: #9c9ea6; --red: #d7262e; --gold: #d8b36a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Archivo", system-ui, sans-serif; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .wrap { display: grid; justify-items: center; gap: 12px; padding: 18px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+  .label { font: 700 11px "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); text-align: center; }
+  .frame { position: relative; height: min(82vh, 860px); aspect-ratio: 9 / 16; max-width: 100%; overflow: hidden; background: #000; border-radius: 14px; }
+  .frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.55)); }
+  .grain { position: absolute; inset: -50%; pointer-events: none; opacity: .07; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+  .card { position: absolute; left: 6%; bottom: 7%; transform-origin: left center; pointer-events: none; opacity: 0; }
+  .card .box { background: var(--red); padding: 14px 22px 12px 18px; transform: skewX(-8deg); box-shadow: 8px 8px 0 #0b0b0c; border: 3px solid #0b0b0c; }
+  .card b { display: block; font: 400 clamp(36px, 7.4vh, 66px)/0.95 "Anton", Impact, sans-serif; color: #fff; letter-spacing: .01em; transform: skewX(8deg); text-shadow: 3px 3px 0 #0b0b0c; }
+  .card span { display: block; margin-top: 6px; font: 700 clamp(11px, 1.6vh, 15px) "JetBrains Mono", monospace; color: var(--gold); letter-spacing: .14em; transform: skewX(8deg); }
+  .bar { display: flex; gap: 10px; align-items: center; width: min(460px, 100%); }
+  .bar button { font: 700 13px "Archivo", sans-serif; color: var(--fg); background: #17181c; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  .bar button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  .bar input { flex: 1; min-width: 0; accent-color: var(--red); }
+  .bar .t { font: 700 12px "JetBrains Mono", monospace; color: var(--muted); font-variant-numeric: tabular-nums; }
+  body.shot .label, body.shot .bar { display: none; }
+  body.shot .wrap { padding: 0; } body.shot .frame { height: 100vh; border-radius: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="label">HoopLife intro v2 · 3D test · Shot 4 "The Ninja" · for approval</div>
+  <div class="frame" id="frame">
+    <div class="vig"></div><div class="grain"></div><div class="flash" id="flash"></div>
+    <div class="card" id="card"><div class="box"><b>THE NINJA</b><span>No. 01 · HOOPLIFE</span></div></div>
+  </div>
+  <div class="bar"><button type="button" id="play">Pause</button><input type="range" id="scrub" min="0" max="4.6" step="0.01" value="0" aria-label="Scrub"><span class="t" id="tm">0.00</span></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function () {
+  "use strict";
+  var Q = {}; location.hash.slice(1).split("&").forEach(function (kv) { var p = kv.split("="); if (p[0]) Q[p[0]] = p[1] || "1"; });
+  if (Q.shot) document.body.classList.add("shot");
+  var frameEl = document.getElementById("frame"), V3 = THREE.Vector3;
+  var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.78;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  frameEl.insertBefore(renderer.domElement, frameEl.firstChild);
+  var scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.06).texture;
+  var camera = new THREE.PerspectiveCamera(32, 9 / 16, 0.1, 300);
+
+/*NINJA*/
+
+  // ======================= the graffiti street court at night =======================
+  base.visible = false; fig.position.y = -0.125;          // the figure stands on the court, no display base
+  function cvs(w, h) { var c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+  function tex(c) { var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; }
+  // night sky
+  var sk = cvs(8, 512), sg = sk.getContext("2d"), sgr = sg.createLinearGradient(0, 0, 0, 512);
+  sgr.addColorStop(0, "#070a1c"); sgr.addColorStop(0.55, "#1b1d44"); sgr.addColorStop(0.8, "#4a2f5e"); sgr.addColorStop(1, "#7a3f52"); sg.fillStyle = sgr; sg.fillRect(0, 0, 8, 512);
+  scene.background = tex(sk); scene.fog = new THREE.Fog(0x12132a, 16, 60); scene.environment = null;
+  // asphalt court with painted lines
+  (function () {
+    var c = cvs(2048, 2048), x = c.getContext("2d"), U = 2048 / 40; function X(v) { return (v + 20) * U; } function Z(v) { return (v + 20) * U; }
+    x.fillStyle = "#2b2d33"; x.fillRect(0, 0, 2048, 2048);
+    for (var i = 0; i < 90000; i++) { var v = Math.random(); x.fillStyle = v < 0.5 ? "rgba(255,255,255," + Math.random() * 0.05 + ")" : "rgba(0,0,0," + Math.random() * 0.12 + ")"; x.fillRect(Math.random() * 2048, Math.random() * 2048, 2, 2); }
+    x.strokeStyle = "rgba(0,0,0,.5)"; x.lineWidth = 3; for (var k = 0; k < 60; k++) { var px = Math.random() * 2048, py = Math.random() * 2048; x.beginPath(); x.moveTo(px, py); for (var j = 0; j < 6; j++) { px += (Math.random() - 0.5) * 70; py += Math.random() * 60; x.lineTo(px, py); } x.stroke(); }
+    var rimZ = -9.2; x.fillStyle = "rgba(160,30,26,.85)"; x.fillRect(X(-2.6), Z(-11.2), 5.2 * U, 6.2 * U);
+    x.strokeStyle = "rgba(236,230,214,.9)"; x.lineWidth = 0.09 * U;
+    x.strokeRect(X(-2.6), Z(-11.2), 5.2 * U, 6.2 * U); x.beginPath(); x.arc(X(0), Z(-5), 1.9 * U, 0, Math.PI); x.stroke();
+    x.strokeStyle = "rgba(255,209,102,.9)"; x.beginPath(); x.moveTo(X(-7.2), Z(-11.2)); x.lineTo(X(-7.2), Z(-7.6)); x.arc(X(0), Z(rimZ), 7.4 * U, Math.PI - 0.23, 0.23, true); x.lineTo(X(7.2), Z(-11.2)); x.stroke();
+    x.strokeStyle = "rgba(236,230,214,.9)"; x.beginPath(); x.moveTo(X(-12), Z(7.5)); x.lineTo(X(12), Z(7.5)); x.stroke(); x.beginPath(); x.arc(X(0), Z(7.5), 2.2 * U, Math.PI, 0); x.stroke();
+    var floor2 = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.9, metalness: 0, color: 0x8a8d96, envMapIntensity: 0.12 }));
+    floor2.rotation.x = -Math.PI / 2; floor2.receiveShadow = true; scene.add(floor2);
+  })();
+  floor.visible = false;
+  // brick wall with graffiti behind the hoop
+  (function () {
+    var c = cvs(3072, 768), x = c.getContext("2d");
+    x.fillStyle = "#6a2c23"; x.fillRect(0, 0, 3072, 768);
+    for (var r = 0; r < 768; r += 32) { x.fillStyle = "#43190f"; x.fillRect(0, r, 3072, 4); for (var bx = (r / 32 % 2) * 32; bx < 3072; bx += 64) x.fillRect(bx, r, 4, 32); }
+    for (var n = 0; n < 20000; n++) { x.fillStyle = "rgba(0,0,0," + Math.random() * 0.2 + ")"; x.fillRect(Math.random() * 3072, Math.random() * 768, 3, 3); }
+    function piece(s, px, py, size, c1, c2, rot) { x.save(); x.translate(px, py); x.rotate(rot || 0); x.font = size + "px Anton, Impact, sans-serif"; x.textBaseline = "middle"; x.textAlign = "center"; x.lineJoin = "round";
+      x.lineWidth = size * 0.24; x.strokeStyle = "#0b0b0d"; x.strokeText(s, 0, 0); x.lineWidth = size * 0.1; x.strokeStyle = "#f3eee2"; x.strokeText(s, 0, 0);
+      var gr = x.createLinearGradient(0, -size / 2, 0, size / 2); gr.addColorStop(0, c1); gr.addColorStop(1, c2); x.fillStyle = gr; x.fillText(s, 0, 0);
+      var w = x.measureText(s).width; x.fillStyle = c2; for (var d = 0; d < 10; d++) { var dx = -w / 2 + Math.random() * w, dl = 20 + Math.random() * 80; x.fillRect(dx, size * 0.42, 6, dl); x.beginPath(); x.arc(dx + 3, size * 0.42 + dl, 5, 0, 7); x.fill(); }
+      x.fillStyle = "rgba(255,255,255,.45)"; x.fillRect(-w / 2 + 10, -size * 0.3, w * 0.5, 5); x.restore(); }
+    piece("HOOPLIFE", 880, 300, 300, "#ffd166", "#f08a4a", -0.04);
+    piece("01", 2050, 320, 420, "#7ec26a", "#2f8f5a", 0.03);
+    piece("ONE COURT", 2700, 560, 150, "#9ad1ff", "#4a7bd6", -0.05);
+    piece("PASSION", 420, 610, 150, "#ff6f91", "#b3121a", 0.04);
+    for (var tg = 0; tg < 40; tg++) { var tx = Math.random() * 3072, ty = 60 + Math.random() * 650; x.strokeStyle = ["#ffd166", "#9ad1ff", "#ff6f91", "#7ec26a", "#f3eee2"][tg % 5]; x.lineWidth = 6; x.beginPath(); for (var q = 0; q < 9; q++) x.lineTo(tx + q * 14, ty + Math.sin(q * 1.3 + tg) * 12); x.stroke(); }
+    var wall = new THREE.Mesh(new THREE.BoxGeometry(36, 9, 0.6), [new THREE.MeshStandardMaterial({ color: 0x3a1610 }), new THREE.MeshStandardMaterial({ color: 0x3a1610 }), new THREE.MeshStandardMaterial({ color: 0x5c5f66 }), new THREE.MeshStandardMaterial({ color: 0x3a1610 }), new THREE.MeshStandardMaterial({ map: tex(c), roughness: 0.95, color: 0x9a8f8c, envMapIntensity: 0.1 }), new THREE.MeshStandardMaterial({ color: 0x3a1610 })]);
+    wall.position.set(0, 4.5, -13); wall.receiveShadow = true; scene.add(wall);
+    var cap = new THREE.Mesh(new THREE.BoxGeometry(36.4, 0.3, 0.9), new THREE.MeshStandardMaterial({ color: 0x7c8088, roughness: 0.7 })); cap.position.set(0, 9.1, -13); scene.add(cap);
+    // chain-link fence above the wall
+    var fc = cvs(64, 64), fg = fc.getContext("2d"); fg.strokeStyle = "rgba(190,196,206,.7)"; fg.lineWidth = 2; fg.beginPath(); fg.moveTo(0, 32); fg.lineTo(32, 0); fg.lineTo(64, 32); fg.lineTo(32, 64); fg.closePath(); fg.stroke();
+    var ft = tex(fc); ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(54, 6);
+    var fence = new THREE.Mesh(new THREE.PlaneGeometry(36, 4), new THREE.MeshStandardMaterial({ map: ft, transparent: true, side: THREE.DoubleSide, metalness: 0.5, roughness: 0.5, depthWrite: false })); fence.position.set(0, 11.2, -13); scene.add(fence);
+  })();
+  // hoop: pole, arm, glass board, red rim, net
+  var hoop = new THREE.Group(); hoop.position.set(2.6, 0, -11.6); scene.add(hoop);
+  (function () {
+    var dark = new THREE.MeshStandardMaterial({ color: 0x1b1d22, metalness: 0.5, roughness: 0.4 });
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 7.2, 20), dark); pole.position.set(0, 3.6, -0.6); pole.castShadow = true; hoop.add(pole);
+    var arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 1.8), dark); arm.position.set(0, 6.6, 0.3); hoop.add(arm);
+    var bc = cvs(512, 320), bx = bc.getContext("2d"); bx.fillStyle = "rgba(230,238,250,.22)"; bx.fillRect(0, 0, 512, 320); bx.strokeStyle = "#f4f4f2"; bx.lineWidth = 12; bx.strokeRect(6, 6, 500, 308); bx.strokeStyle = "#d7262e"; bx.lineWidth = 10; bx.strokeRect(186, 160, 140, 110);
+    var board = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.8, 0.08), new THREE.MeshPhysicalMaterial({ map: tex(bc), transparent: true, roughness: 0.08, metalness: 0, clearcoat: 1 })); board.position.set(0, 6.6, 1.25); hoop.add(board);
+    var rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 12, 48), new THREE.MeshStandardMaterial({ color: 0xd7262e, metalness: 0.5, roughness: 0.35 })); rim.rotation.x = Math.PI / 2; rim.position.set(0, 5.95, 1.75); hoop.add(rim);
+    var pts = []; for (var i = 0; i < 16; i++) { var a = i / 16 * Math.PI * 2, b = (i + 0.5) / 16 * Math.PI * 2; pts.push(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42, Math.cos(b) * 0.26, -0.75, Math.sin(b) * 0.26); }
+    var ng = new THREE.BufferGeometry(); ng.setAttribute("position", new THREE.Float32BufferAttribute(pts, 3)); var net = new THREE.LineSegments(ng, new THREE.LineBasicMaterial({ color: 0xf2f2f2 })); net.position.copy(rim.position); hoop.add(net);
+  })();
+  // skyline beyond the wall
+  (function () {
+    var wc = cvs(64, 128), wg = wc.getContext("2d"); wg.fillStyle = "#0c0f22"; wg.fillRect(0, 0, 64, 128);
+    for (var y = 4; y < 124; y += 9) for (var x = 4; x < 60; x += 9) if (Math.random() < 0.42) { wg.fillStyle = Math.random() < 0.75 ? "#ffd27a" : "#9ad1ff"; wg.fillRect(x, y, 4, 5); }
+    for (var b = 0; b < 30; b++) { var w = 3 + Math.random() * 6, h = 10 + Math.random() * 30, t = tex(wc); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / 4, h / 8);
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ color: 0x141833, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.55, roughness: 1 })); m.position.set(-40 + b * 2.9 + Math.random() * 2, h / 2, -32 - Math.random() * 18); scene.add(m); }
+  })();
+  // street lamps: warm pools of light, one casting the hero shadow
+  function lamp(x, z, shadow) {
+    var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 9, 12), new THREE.MeshStandardMaterial({ color: 0x22252c, metalness: 0.5 })); pole.position.set(x, 4.5, z); scene.add(pole);
+    var head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.22, 0.45), new THREE.MeshStandardMaterial({ color: 0xfff1c2, emissive: 0xffd27a, emissiveIntensity: 2.4 })); head.position.set(x * 0.92, 9, z); scene.add(head);
+    var s = new THREE.SpotLight(0xffb866, shadow ? 5.5 : 3.2, 30, 0.55, 0.7, 1.6); s.position.copy(head.position); s.target.position.set(x * 0.4, 0, z * 0.4); scene.add(s); scene.add(s.target);
+    if (shadow) { s.castShadow = true; s.shadow.mapSize.set(2048, 2048); s.shadow.bias = -0.0004; s.shadow.normalBias = 0.02; s.shadow.radius = 4; }
+  }
+  lamp(-6.5, 1.5, true); lamp(8.5, -6, false); lamp(-9, -9, false);
+  // moonlight rim from behind so the black suit and the head edge read against the wall
+  key.color.set(0x7f96ff); key.intensity = 0.55; key.position.set(-3, 9, -8);
+  rimL.color.set(0x9cbcff); rimL.intensity = 2.0; rimL.position.set(-4, 4, -6);
+  rimR.color.set(0xff8a6a); rimR.intensity = 1.2; rimR.position.set(5, 3, -5);
+  var fillFront = new THREE.DirectionalLight(0xffd9b8, 0.35); fillFront.position.set(2, 3, 8); scene.add(fillFront);
+
+  // ======================= the shot =======================
+  // 0.0 to 1.2 s: the ball bounces in from the left. 1.2 s: the catch. 1.2 to 2.6 s: push into a low hero angle.
+  // 2.6 s: GTA freeze-frame with the character card. 4.6 s: loop.
+  var FREEZE = 2.6, END = 4.6;
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function seg(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+  var CAM = [
+    { t: 0.0, p: [6.4, 1.6, 10.5], l: [0, 1.4, 0] },
+    { t: 1.2, p: [2.6, 0.75, 5.6], l: [0, 1.45, 0] },
+    { t: FREEZE, p: [1.0, 0.5, 4.5], l: [0.05, 1.45, 0] }
+  ];
+  function camAt(t) {
+    var i = 0; while (i < CAM.length - 2 && t > CAM[i + 1].t) i++;
+    var a = CAM[i], b = CAM[i + 1], k = ease(seg(t, a.t, b.t));
+    camera.position.set(a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k, a.p[2] + (b.p[2] - a.p[2]) * k);
+    camera.lookAt(a.l[0] + (b.l[0] - a.l[0]) * k, a.l[1] + (b.l[1] - a.l[1]) * k, a.l[2] + (b.l[2] - a.l[2]) * k);
+  }
+  var shake = 0;
+  function shot(T) {
+    var tf = Math.min(T, FREEZE);                       // the world freezes at the card
+    pose = "stance"; animate(tf);
+    var CATCH = 1.2, chest = new V3(0, 0.98, 0.36);
+    if (tf < CATCH) {
+      // the bounce in: two bounces across the court, rising into the hands
+      var k = tf / CATCH, x = -6.5 + 6.5 * ease(k), z = 4.5 - 4.15 * k, amp = 2.6 * (1 - k) + 0.9;
+      var y = 0.33 + Math.abs(Math.sin(Math.PI * 1.75 * k)) * amp; if (k > 0.82) y = 0.33 + (chest.y - 0.33) * ease(seg(k, 0.82, 1)) + Math.abs(Math.sin(Math.PI * 1.75 * k)) * amp * (1 - ease(seg(k, 0.82, 1)));
+      ball.position.set(x, y, z); ball.rotation.set(-tf * 9, tf * 3, 0);
+      head.rotation.y = -0.5 * (1 - ease(seg(tf, 0.7, 1.2))); head.rotation.x = 0.05;
+      LA.sh.rotation.set(-0.6 * ease(seg(tf, 0.8, 1.2)), 0, 0.3); RA.sh.rotation.set(-0.6 * ease(seg(tf, 0.8, 1.2)), 0, -0.3);
+    } else {
+      // the catch: the ball snaps into both hands at the chest; a small knee dip on impact
+      var dip = Math.sin(Math.PI * seg(tf, CATCH, CATCH + 0.35)) * 0.05;
+      hips.position.y = HIPY - dip; LL.kn.rotation.x = dip * 4; RL.kn.rotation.x = dip * 4; LL.hp.rotation.x = -dip * 2; RL.hp.rotation.x = -dip * 2;
+      LA.sh.rotation.set(-1.05, 0, 0.08); LA.el.rotation.set(-0.55, 0, -0.55); RA.sh.rotation.set(-1.05, 0, -0.08); RA.el.rotation.set(-0.55, 0, 0.55);
+      head.rotation.set(0.1 - 0.12 * ease(seg(tf, 1.5, 2.4)), 0.05, 0);   // chin lifts into the lens
+      fig.updateMatrixWorld(true); var hl = fig.worldToLocal(handWorld(LA)), hr = fig.worldToLocal(handWorld(RA));   // the ball sits between both hands
+      ball.position.set((hl.x + hr.x) / 2, (hl.y + hr.y) / 2 + 0.02, (hl.z + hr.z) / 2 + 0.06); ball.rotation.set(-1.2, 0.5, 0);
+      shake = tf < CATCH + 0.12 ? (CATCH + 0.12 - tf) * 0.25 : 0;
+    }
+    camAt(tf);
+    if (shake > 0) camera.position.x += Math.sin(T * 90) * shake;
+    // freeze: colour drains, a white flash, the card slams in
+    var fz = T >= FREEZE ? 1 : 0, cardK = ease(seg(T, FREEZE + 0.05, FREEZE + 0.35));
+    renderer.domElement.style.filter = fz ? "grayscale(0.85) contrast(1.15) brightness(0.9)" : "none";
+    document.getElementById("flash").style.opacity = fz ? Math.max(0, 0.7 - (T - FREEZE) * 4) : 0;
+    var card = document.getElementById("card"); card.style.opacity = cardK; card.style.transform = "translateX(" + (-120 * (1 - cardK)) + "%) rotate(-3deg) scale(" + (0.9 + 0.1 * cardK) + ")";
+  }
+
+  // ======================= transport =======================
+  function resize() { var w = frameEl.clientWidth, h = frameEl.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  window.addEventListener("resize", resize); resize();
+  var T = Q.t !== undefined ? parseFloat(Q.t) : 0, playing = Q.t === undefined, last = performance.now();
+  var playBtn = document.getElementById("play"), scrub = document.getElementById("scrub"), tm = document.getElementById("tm");
+  playBtn.textContent = playing ? "Pause" : "Play";
+  playBtn.addEventListener("click", function () { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; });
+  scrub.addEventListener("input", function () { T = +scrub.value; });
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) { T += dt; if (T > END) T = 0; }
+    shot(T); renderer.render(scene, camera);
+    scrub.value = T; tm.textContent = T.toFixed(2);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

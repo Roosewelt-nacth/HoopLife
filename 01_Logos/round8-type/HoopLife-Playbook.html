@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HoopLife Playbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat:wght@700&family=IBM+Plex+Mono:wght@500;600&family=Permanent+Marker&family=Inter:wght@500;700&display=block" rel="stylesheet">
+<style>
+:root{--black:#0B0B0C;--red:#D7262E;--white:#F4F4F2}
+*{box-sizing:border-box}
+body{margin:0;background:#050506;color:var(--white);font:500 15px Inter,system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header{padding:40px 0 10px}
+h1{font:400 34px Anton,sans-serif;letter-spacing:.04em;margin:0}
+h2{font:400 22px Anton,sans-serif;letter-spacing:.05em;margin:42px 0 6px}
+p.sub{color:#9a9a9a;margin:6px 0 14px}
+.card{border:1px solid #222;border-radius:14px;overflow:hidden;background:#0b0b0c}
+.card svg{display:block;width:100%;height:auto}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 14px;border-top:1px solid #1d1d1f}
+.bar button{font:700 13px Inter,sans-serif;color:#ddd;background:#141416;border:1px solid #2a2a2e;border-radius:999px;padding:8px 14px;cursor:pointer}
+.bar button.on{background:var(--red);border-color:var(--red);color:#fff}
+.bar .sp{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.lock{display:grid;grid-template-columns:400fr 600fr;gap:16px;margin-bottom:16px}
+.full{grid-column:1/-1}
+.tagline{font-size:12.5px;color:#8a8a8a;padding:8px 12px;border-top:1px solid #1d1d1f}
+@media (max-width:700px){.grid2,.lock{grid-template-columns:1fr}}
+.defs{position:absolute;width:0;height:0;overflow:hidden}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><defs>
+  <symbol id="b1" viewBox="0 0 200 200">
+    <g fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round">
+      <circle cx="100" cy="100" r="84"/>
+      <path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M16,100 H58 M142,100 H184 M100,16 V60 M100,140 V184"/>
+    </g>
+    <polyline points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="#D7262E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</defs></svg>
+
+<div class="wrap">
+<header>
+  <h1>HOOPLIFE · THE PLAYBOOK</h1>
+  <p class="sub">The Play Diagram, developed. The ninja is player 1, the name is the play, and the bio is the route to the bucket.</p>
+</header>
+
+<h2>1 · THE LIVE PLAY</h2>
+<p class="sub">The letters write in behind the play: pass (passion), cut (purpose), dribble (content), bucket. About 10 seconds, looping.</p>
+<div class="card">
+  <div id="hero"></div>
+  <div class="bar" id="surf"></div>
+</div>
+
+<h2>2 · PLAYBOOK SERIES</h2>
+<p class="sub">Four posts that run as a numbered series, one on each surface. Same system for stories, banners and the launch week.</p>
+<div class="grid2" id="book"></div>
+
+<h2>3 · LOCKUP FAMILY</h2>
+<p class="sub">Icon (profile picture), stacked, and one-line (jerseys, caps, sponsor boards). Shown on chalkboard and whiteboard.</p>
+<div id="locks"></div>
+<div style="height:60px"></div>
+</div>
+
+<script>
+(function(){
+const TH={
+  chalk:  {name:'Green chalkboard', bg:['#2a352f','#121815'], ink:'#efeee8', acc:'#ef4a51', court:.2,  tex:'chalkboard', filt:'chalk',  lab:'Caveat', labW:700, ls:1},
+  white:  {name:'Coach whiteboard', bg:['#ffffff','#e6e6e2'], ink:'#17171b', acc:'#D7262E', court:.16, tex:'white',      filt:'marker', lab:'Caveat', labW:700, ls:1},
+  blue:   {name:'Blueprint',        bg:['#1d4f82','#0b2140'], ink:'#e3eefb', acc:'#ff6b70', court:.3,  tex:'grid',       filt:'glow',   lab:"'IBM Plex Mono'", labW:600, ls:.62, upper:true, outline:true},
+  asphalt:{name:'Chalk on asphalt', bg:['#4a4a4e','#1b1b1d'], ink:'#f2f0e9', acc:'#ef4a51', court:.32, tex:'asphalt',    filt:'chalk',  lab:'Caveat', labW:700, ls:1}
+};
+let UID=0; const uid=()=> 'u'+(UID++)+'_';
+const MARK="'Permanent Marker'";
+
+function defs(u,th){
+  let f;
+  if(th.filt==='chalk') f=`<filter id="${u}f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="8" result="n2"/><feColorMatrix in="n2" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2 0 0 0 1.8" result="h"/><feComposite in="d" in2="h" operator="in"/></filter>`;
+  else if(th.filt==='marker') f=`<filter id="${u}f" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/></filter>`;
+  else f=`<filter id="${u}f" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="2" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope=".6"/></feComponentTransfer><feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  return `<defs>${f}
+  <filter id="${u}g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <radialGradient id="${u}bg" cx=".45" cy=".4" r=".85"><stop offset="0" stop-color="${th.bg[0]}"/><stop offset="1" stop-color="${th.bg[1]}"/></radialGradient>
+  <marker id="${u}a" viewBox="0 0 20 20" refX="14" refY="10" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2,3 L16,10 L2,17" fill="none" stroke="${th.ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="${u}ar" viewBox="0 0 20 20" refX="14" refY="10" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M2,3 L16,10 L2,17" fill="none" stroke="${th.acc}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <pattern id="${u}gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20,0 V20 H0" fill="none" stroke="${th.ink}" stroke-opacity=".09" stroke-width="1"/></pattern>
+  <pattern id="${u}gR" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100,0 V100 H0" fill="none" stroke="${th.ink}" stroke-opacity=".2" stroke-width="1.2"/></pattern>
+  </defs>`;
+}
+function bg(u,th,W,H){
+  let s=`<rect width="${W}" height="${H}" fill="url(#${u}bg)"/>`;
+  if(th.tex==='chalkboard') s+=`<ellipse cx="${W*.33}" cy="${H*.62}" rx="${W*.32}" ry="${H*.17}" fill="#fff" opacity=".035"/><ellipse cx="${W*.74}" cy="${H*.22}" rx="${W*.22}" ry="${H*.11}" fill="#fff" opacity=".03"/><rect width="${W}" height="${H}" filter="url(#${u}g)" opacity=".2" style="mix-blend-mode:overlay"/>`;
+  if(th.tex==='white') s+=`<g stroke="#000" stroke-opacity=".03" stroke-width="${W*.03}" stroke-linecap="round" fill="none"><path d="M${W*.1},${H*.82} Q${W*.4},${H*.62} ${W*.7},${H*.78}"/><path d="M${W*.3},${H*.18} Q${W*.6},${H*.08} ${W*.9},${H*.28}"/></g><rect width="${W}" height="${H}" filter="url(#${u}g)" opacity=".05" style="mix-blend-mode:multiply"/><rect x="6" y="6" width="${W-12}" height="${H-12}" rx="8" fill="none" stroke="#b6bbc1" stroke-width="12"/><rect x="12.5" y="12.5" width="${W-25}" height="${H-25}" rx="4" fill="none" stroke="#fff" stroke-width="2"/>`;
+  if(th.tex==='grid') s+=`<rect width="${W}" height="${H}" fill="url(#${u}gr)"/><rect width="${W}" height="${H}" fill="url(#${u}gR)"/><rect width="${W}" height="${H}" filter="url(#${u}g)" opacity=".12" style="mix-blend-mode:overlay"/>`;
+  if(th.tex==='asphalt') s+=`<rect width="${W}" height="${H}" filter="url(#${u}g)" opacity=".6" style="mix-blend-mode:overlay"/><rect width="${W}" height="${H}" filter="url(#${u}g)" opacity=".28" style="mix-blend-mode:multiply"/>`;
+  return s;
+}
+const T=(th,s)=> th.upper? s.toUpperCase(): s;
+function lab(th,x,y,s,size,o={}){
+  return `<text x="${x}" y="${y}" ${o.cls?`class="${o.cls}"`:''} text-anchor="${o.a||'middle'}" font-family="${th.lab}" font-weight="${th.labW}" font-size="${size*th.ls}" ${th.upper?'letter-spacing="2"':''} fill="${o.fill||th.ink}" ${o.op?`opacity="${o.op}"`:''}>${T(th,s)}</text>`;
+}
+function ltr(th,x,y,ch,size){
+  return th.outline? `<text x="${x}" y="${y}" text-anchor="middle" font-family="${MARK}" font-size="${size}" fill="none" stroke="${th.ink}" stroke-width="${size/45}" stroke-linejoin="round">${ch}</text>`
+                   : `<text x="${x}" y="${y}" text-anchor="middle" font-family="${MARK}" font-size="${size}" fill="${th.ink}">${ch}</text>`;
+}
+function word(th,x,y,str,size){ const a=`x="${x}" y="${y}" text-anchor="start" font-family="${MARK}" font-size="${size}"`; return th.outline? `<text ${a} fill="none" stroke="${th.ink}" stroke-width="${size/45}" stroke-linejoin="round">${str}</text>` : `<text ${a} fill="${th.ink}">${str}</text>`; }
+function ball(th,cx,cy,d,cls){ // d = drawn diameter of the ring
+  const s=d/0.84; return `<g ${cls?`class="${cls}"`:''}><use href="#b1" x="${cx-s/2}" y="${cy-s/2}" width="${s}" height="${s}" style="color:${th.ink}"/></g>`;
+}
+function ninja(u,th,cx,cy,r,num){
+  const id=u+'n'+Math.round(cx)+'_'+Math.round(cy), sw=Math.max(4,r*.15);
+  return `<clipPath id="${id}"><circle cx="${cx}" cy="${cy}" r="${r-sw/2}"/></clipPath>
+  <g clip-path="url(#${id})"><rect x="${cx-r}" y="${cy-r*.3}" width="${2*r}" height="${r*.56}" fill="${th.acc}"/>
+    <path d="M${cx-r*.64},${cy} Q${cx-r*.37},${cy-r*.22} ${cx-r*.1},${cy-r*.03} Q${cx-r*.37},${cy+r*.15} ${cx-r*.64},${cy}Z M${cx+r*.64},${cy} Q${cx+r*.37},${cy-r*.22} ${cx+r*.1},${cy-r*.03} Q${cx+r*.37},${cy+r*.15} ${cx+r*.64},${cy}Z" fill="#f4f4f2"/>
+    <circle cx="${cx-r*.3}" cy="${cy-r*.04}" r="${r*.065}" fill="#0b0b0c"/><circle cx="${cx+r*.3}" cy="${cy-r*.04}" r="${r*.065}" fill="#0b0b0c"/></g>
+  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${th.ink}" stroke-width="${sw}"/>
+  <path d="M${cx-r*.93},${cy-r*.16} q${-r*.22},${-r*.08} ${-r*.36},${-r*.42} M${cx-r*.95},${cy+r*.02} q${-r*.3},${0} ${-r*.46},${-r*.2}" fill="none" stroke="${th.acc}" stroke-width="${sw*.8}" stroke-linecap="round"/>
+  ${num?lab(th,cx+r*.98,cy-r*.78,num,r*.62):''}`;
+}
+function player(th,cx,cy,r,num){
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${th.ink}" stroke-width="${r*.15}"/>`+lab(th,cx,cy+r*.36,num,r*1.05);
+}
+function X(th,x,y,s,cls){ return `<path ${cls?`class="${cls}"`:''} d="M${x-s},${y-s} l${2*s},${2*s} m0,${-2*s} l${-2*s},${2*s}" fill="none" stroke="${th.ink}" stroke-width="${s*.45}" stroke-linecap="round" opacity=".85"/>`; }
+function zig(x1,y1,x2,y2,n,a){
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy), nx=-dy/L, ny=dx/L; let d=`M${x1},${y1}`;
+  for(let i=1;i<n;i++){ const k=i/n, s=(i%2?1:-1)*a; d+=` L${(x1+dx*k+nx*s).toFixed(1)},${(y1+dy*k+ny*s).toFixed(1)}`; }
+  return d+` L${x2},${y2}`;
+}
+function arrow(u,th,d,kind,i,acc){
+  const sw=5, dash= kind==='pass'?'stroke-dasharray="14 10"':'';
+  return `<g class="arrow"><mask id="${u}m${i}" maskUnits="userSpaceOnUse" x="-100" y="-100" width="1300" height="800"><path class="rev" d="${d}" fill="none" stroke="#fff" stroke-width="70" stroke-linecap="round"/></mask>
+  <path class="vis" d="${d}" fill="none" stroke="${acc?th.acc:th.ink}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" ${dash} marker-end="url(#${u}${acc?'ar':'a'})" mask="url(#${u}m${i})"/></g>`;
+}
+function hoopSide(th,x,y,s){ // rim centred at x,y; backboard to the right
+  return `<path d="M${x+38*s},${y-48*s} V${y+48*s}" stroke="${th.ink}" stroke-width="${7*s}" stroke-linecap="round" fill="none"/>
+  <path d="M${x+38*s},${y} H${x+26*s}" stroke="${th.ink}" stroke-width="${5*s}" fill="none"/>
+  <ellipse class="rim" cx="${x}" cy="${y}" rx="${26*s}" ry="${9*s}" fill="none" stroke="${th.ink}" stroke-width="${5*s}"/>
+  <path d="M${x-24*s},${y+4*s} L${x-16*s},${y+34*s} M${x},${y+9*s} L${x},${y+38*s} M${x+24*s},${y+4*s} L${x+16*s},${y+34*s} M${x-16*s},${y+34*s} H${x+16*s}" stroke="${th.ink}" stroke-width="${3*s}" fill="none" opacity=".8"/>`;
+}
+
+/* ---------- the play (1000 x 560) ---------- */
+const P1='M262,228 Q312,160 356,218', P2='M394,220 C470,104 690,96 790,168', P3=zig(790,168,903,284,9,11);
+function play(u,th,o={}){
+  const F=`filter="url(#${u}f)"`;
+  const court=`<g class="court" fill="none" stroke="${th.ink}" stroke-width="3" opacity="${th.court}">
+    <path d="M990,20 V540"/><rect x="790" y="215" width="200" height="170"/>
+    <path d="M790,230 A70,70 0 0 0 790,370"/><path d="M790,230 A70,70 0 0 1 790,370" stroke-dasharray="10 10"/>
+    <path d="M990,60 H844 A255,255 0 0 0 844,540 H990"/>
+    <path d="M40,20 V540 M40,230 A70,70 0 0 1 40,370"/></g>`;
+  return `${o.bg===false?'':bg(u,th,1000,560)}
+  <g class="all">
+  <g ${F}>
+    ${court}
+    ${o.header===false?'':`<g class="hdr">${lab(th,60,56,'PLAY 01 — "HOOPLIFE"',30,{a:'start',op:.75})}</g>`}
+    <g class="L0">${ltr(th,112,340,'H',140)}</g>
+    <g class="L1">${ninja(u,th,250,288,52,'1')}</g>
+    ${ball(th,372,288,104,'L2')}
+    <clipPath id="${u}w"><rect class="wipe" x="430" y="0" width="600" height="560"/></clipPath>
+    <g clip-path="url(#${u}w)">${word(th,446,340,'PLIFE',140)}</g>
+    ${hoopSide(th,930,300,1)}
+    ${X(th,474,96,12,'d1')}${X(th,884,128,12,'d2')}${X(th,170,440,12)}
+    ${arrow(u,th,P1,'pass',1)}${arrow(u,th,P2,'cut',2)}${arrow(u,th,P3,'drib',3)}
+    ${lab(th,312,150,'passion',34,{cls:'l1'})}${lab(th,640,88,'purpose',34,{cls:'l2'})}${lab(th,930,408,'content',34,{cls:'l3'})}
+  </g>
+  <g class="plus" opacity="0">${lab(th,930,232,'+2',48,{fill:th.acc})}</g>
+  <g class="tok" opacity="0"><circle r="10" fill="${th.acc}" stroke="${th.ink}" stroke-width="2.5"/></g>
+  </g>`;
+}
+
+/* ---------- animation controller ---------- */
+const cl=x=>Math.max(0,Math.min(1,x)), seg=(t,a,b)=>cl((t-a)/(b-a)), ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+function controller(svg){
+  const q=s=>svg.querySelector(s), A=[...svg.querySelectorAll('.arrow')].map(g=>{const v=g.querySelector('.vis'), r=g.querySelector('.rev'); return {v,r,L:v.getTotalLength()}});
+  A.forEach(a=>a.r.setAttribute('stroke-dasharray',(a.L+80)+' '+(a.L+80)));
+  const all=q('.all'), court=q('.court'), hdr=q('.hdr'), L0=q('.L0'), L1=q('.L1'), L2=q('.L2'), wipe=q('.wipe'), tok=q('.tok'), tc=tok.querySelector('circle'),
+        rim=q('.rim'), plus=q('.plus'), l1=q('.l1'), l2=q('.l2'), l3=q('.l3'), d1=q('.d1'), d2=q('.d2'), th=svg._th;
+  const pop=(g,cx,cy,k)=>{const s=k<1? (0.6+0.55*k - 0.15*Math.max(0,k-.7)/.3*1) : 1; g.setAttribute('transform',`translate(${cx},${cy}) scale(${s}) translate(${-cx},${-cy})`); g.style.opacity=Math.min(1,k*1.6);};
+  const rev=(a,k)=>a.r.setAttribute('stroke-dashoffset',(a.L+80)*(1-k));
+  return function(t){
+    const fade=1-seg(t,9.3,9.95); all.style.opacity=fade;
+    court.style.opacity=th.court*seg(t,0,.8); if(hdr) hdr.style.opacity=seg(t,.2,.8);
+    L0.style.opacity=seg(t,.5,1); pop(L1,250,288,seg(t,.7,1.15));
+    const k1=ease(seg(t,1.25,2.2)), k2=ease(seg(t,2.5,4.6)), k3=seg(t,4.75,6.2);
+    rev(A[0],k1); rev(A[1],k2); rev(A[2],k3);
+    // ball letter: pops when the pass arrives, then beats
+    const kb=seg(t,2.1,2.45); let bs=kb<1?0.5+0.62*kb:1; if(t>6.4) bs=1+0.05*Math.pow(Math.max(0,Math.sin((t-6.4)*Math.PI*2.4)),3);
+    L2.setAttribute('transform',`translate(372,288) scale(${bs}) translate(-372,-288)`); L2.style.opacity=kb;
+    // letters wipe in behind the cut
+    let w=0; if(k2>0){ const p=A[1].v.getPointAtLength(A[1].L*k2); w=k2>=.999?600:Math.max(0,p.x-430+30+60*k2); }
+    wipe.setAttribute('width',w);
+    l1.style.opacity=seg(t,1.6,2.1); l2.style.opacity=seg(t,3.2,3.7); l3.style.opacity=seg(t,5,5.5);
+    d1.setAttribute('transform',`translate(${-10*ease(seg(t,2.8,3.8))},${18*ease(seg(t,2.8,3.8))})`);
+    d2.setAttribute('transform',`translate(${-20*ease(seg(t,4.9,5.8))},${16*ease(seg(t,4.9,5.8))})`);
+    // token
+    let x=262,y=228,r=10,op=t<1?0:seg(t,1,1.15);
+    if(t>=1.25&&t<2.5){const p=A[0].v.getPointAtLength(A[0].L*k1); x=p.x;y=p.y; if(t>2.2) op=1-seg(t,2.2,2.35);}
+    if(t>=2.5&&t<4.75){const p=A[1].v.getPointAtLength(A[1].L*k2); x=p.x;y=p.y; op=seg(t,2.5,2.65);}
+    if(t>=4.75){const p=A[2].v.getPointAtLength(A[2].L*k3); x=p.x;y=p.y; r=10*(0.8+0.35*Math.abs(Math.sin(k3*Math.PI*9)));
+      if(t>6.2){y+=40*seg(t,6.2,6.6); op=1-seg(t,6.3,6.6);} }
+    tok.setAttribute('transform',`translate(${x},${y})`); tok.style.opacity=op; tc.setAttribute('r',r);
+    // bucket
+    const kr=t>6.2?1-seg(t,6.2,6.8):0; rim.setAttribute('stroke',kr>0?th.acc:th.ink); rim.setAttribute('stroke-width',5+5*kr);
+    plus.style.opacity=seg(t,6.25,6.45)*(1-seg(t,8.9,9.2)); plus.setAttribute('transform',`translate(0,${-16*seg(t,6.25,6.8)})`);
+  };
+}
+
+/* ---------- hero with surface switch ---------- */
+const params=new URLSearchParams(location.search), still=params.has('t')?parseFloat(params.get('t')):null;
+let heroTheme=params.get('s')||'chalk', run=null, t0=performance.now();
+function drawHero(){
+  const th=TH[heroTheme], u=uid(), host=document.getElementById('hero');
+  host.innerHTML=`<svg viewBox="0 0 1000 560">${defs(u,th)}${play(u,th)}</svg>`;
+  const svg=host.firstChild; svg._th=th; run=controller(svg); t0=performance.now();
+  if(still!==null) run(still);
+  document.querySelectorAll('#surf button[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===heroTheme));
+}
+const surf=document.getElementById('surf');
+surf.innerHTML=Object.keys(TH).map(k=>`<button data-k="${k}">${TH[k].name}</button>`).join('')+'<span class="sp"></span><button id="replay">↺ Replay</button>';
+surf.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return; if(b.dataset.k) heroTheme=b.dataset.k; drawHero();});
+function loop(now){ if(run&&still===null) run(((now-t0)/1000)%10); requestAnimationFrame(loop); }
+
+/* ---------- playbook series (1080 x 1080) ---------- */
+function frame(u,th,n,inner,big,sub,foot){
+  return `<svg viewBox="0 0 1080 1080">${defs(u,th)}${bg(u,th,1080,1080)}<g filter="url(#${u}f)">
+  ${lab(th,70,98,'HOOPLIFE PLAYBOOK',34,{a:'start',op:.8})}${lab(th,1010,98,'PLAY 0'+n,34,{a:'end',fill:th.acc})}
+  <path d="M70,124 H1010" stroke="${th.ink}" stroke-width="3" stroke-dasharray="12 10" opacity=".35"/>
+  ${inner}
+  ${th.outline?`<text x="540" y="912" text-anchor="middle" font-family="${MARK}" font-size="128" fill="none" stroke="${th.ink}" stroke-width="3">${big}</text>`:`<text x="540" y="912" text-anchor="middle" font-family="${MARK}" font-size="128" fill="${th.ink}">${big}</text>`}
+  ${lab(th,540,975,sub,38,{op:.85})}
+  ${lab(th,70,1036,foot||'@hooplife.community',28,{a:'start',op:.6})}
+  </g>${ball(th,1000,1022,44)}</svg>`;
+}
+function card1(){ const th=TH.chalk,u=uid();
+  return frame(u,th,1,`<svg x="20" y="190" width="1040" height="582" viewBox="0 0 1000 560">${play(u,th,{bg:false,header:false})}</svg>`,'WELCOME.','passion → purpose → content'); }
+function card2(){ const th=TH.white,u=uid();
+  const c=`<g fill="none" stroke="${th.ink}" stroke-width="4" opacity=".22">
+    <path d="M90,170 H990"/><rect x="460" y="170" width="160" height="260"/>
+    <path d="M460,430 A80,80 0 0 0 620,430"/><path d="M460,430 A80,80 0 0 1 620,430" stroke-dasharray="12 10"/>
+    <path d="M150,170 V250 A391,391 0 0 0 930,250 V170"/></g>
+    <path d="M505,196 H575" stroke="${th.ink}" stroke-width="7" stroke-linecap="round"/><circle cx="540" cy="222" r="22" fill="none" stroke="${th.ink}" stroke-width="5"/>
+    ${ninja(u,th,540,690,46,'1')}<circle cx="586" cy="736" r="11" fill="${th.acc}"/>
+    ${player(th,250,560,40,'2')}${player(th,830,560,40,'3')}${player(th,190,320,40,'4')}${player(th,890,320,40,'5')}
+    ${X(th,300,490,11)}${X(th,770,500,11)}${X(th,540,610,11)}${X(th,250,280,11)}
+    <path d="M500,676 Q380,660 296,586" fill="none" stroke="${th.ink}" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#${u}a)"/>
+    <path d="M222,300 C330,250 420,250 498,262" fill="none" stroke="${th.ink}" stroke-width="5" marker-end="url(#${u}a)"/>
+    <path d="M262,520 Q330,390 488,286" fill="none" stroke="${th.acc}" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#${u}ar)"/>
+    <path d="M820,520 L760,440" fill="none" stroke="${th.ink}" stroke-width="5"/><path d="M738,456 L782,424" stroke="${th.ink}" stroke-width="6" stroke-linecap="round"/>
+    ${lab(th,600,770,'ball',30,{op:.7})}${lab(th,330,215,'cut',30,{op:.7})}${lab(th,720,410,'screen',30,{op:.7})}`;
+  return frame(u,th,2,c,'ONE COURT.','every age · every level · one run'); }
+function card3(){ const th=TH.blue,u=uid(), cx=540, cy=480, R=255, pts=[];
+  for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5; pts.push([cx+R*Math.cos(a), cy+R*Math.sin(a)]);}
+  let s=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${th.ink}" stroke-width="2" stroke-dasharray="4 8" opacity=".35"/>`;
+  for(let i=0;i<5;i++) for(let j=i+2;j<5;j++){ if(i===0&&j===4) continue; s+=`<path d="M${pts[i][0]},${pts[i][1]} L${pts[j][0]},${pts[j][1]}" stroke="${th.ink}" stroke-width="2" opacity=".3"/>`; }
+  for(let i=0;i<5;i++){ const a=pts[i], b=pts[(i+1)%5], dx=b[0]-a[0], dy=b[1]-a[1], L=Math.hypot(dx,dy), o=56/L;
+    s+=`<path d="M${(a[0]+dx*o).toFixed(1)},${(a[1]+dy*o).toFixed(1)} L${(b[0]-dx*o).toFixed(1)},${(b[1]-dy*o).toFixed(1)}" stroke="${i===0?th.acc:th.ink}" stroke-width="5" stroke-dasharray="14 10" marker-end="url(#${u}${i===0?'ar':'a'})"/>`; }
+  s+=ninja(u,th,pts[0][0],pts[0][1],48,'1');
+  for(let i=1;i<5;i++) s+=player(th,pts[i][0],pts[i][1],42,String(i+1));
+  s+=ball(th,cx,cy,140);
+  s+=lab(th,cx,cy+118,'everyone touches the ball',24,{op:.75});
+  s+=`<path d="M${cx-R},${cy+R+40} H${cx+R} M${cx-R},${cy+R+28} V${cy+R+52} M${cx+R},${cy+R+28} V${cy+R+52}" stroke="${th.ink}" stroke-width="2" opacity=".5"/>`+lab(th,cx,cy+R+34,'5 players · 1 family',22,{op:.75});
+  return frame(u,th,3,s,'ONE FAMILY.','no one plays alone'); }
+function card4(){ const th=TH.asphalt,u=uid();
+  const s=`<g fill="none" stroke="${th.ink}" stroke-width="7" opacity=".3"><path d="M90,170 H990"/><path d="M150,170 V250 A391,391 0 0 0 930,250 V170"/><rect x="460" y="170" width="160" height="260"/></g>
+    <path d="M505,196 H575" stroke="${th.ink}" stroke-width="7" stroke-linecap="round"/><circle cx="540" cy="222" r="22" fill="none" stroke="${th.ink}" stroke-width="5"/>
+    ${ninja(u,th,300,600,48,'1')}${player(th,220,330,40,'2')}${player(th,540,500,40,'3')}${player(th,860,330,40,'4')}
+    <circle cx="790" cy="640" r="58" fill="none" stroke="${th.acc}" stroke-width="7" stroke-dasharray="16 10"/>
+    ${lab(th,790,656,'YOU',46,{fill:th.acc})}
+    <path d="M356,620 Q560,700 724,652" fill="none" stroke="${th.acc}" stroke-width="6" stroke-dasharray="14 10" marker-end="url(#${u}ar)"/>
+    <path d="M772,580 C740,420 640,300 566,246" fill="none" stroke="${th.acc}" stroke-width="6" marker-end="url(#${u}ar)"/>
+    ${lab(th,560,720,'the pass is yours',32,{op:.85})}${lab(th,770,430,'your move',32,{op:.85})}`;
+  return frame(u,th,4,s,'YOUR MOVE.','join the play','DM · link in bio · @hooplife.community'); }
+
+/* ---------- lockups ---------- */
+function lockIcon(th){ const u=uid();
+  return `<svg viewBox="0 0 400 400">${defs(u,th)}<clipPath id="${u}c"><circle cx="200" cy="200" r="196"/></clipPath><g clip-path="url(#${u}c)">${bg(u,th,400,400).replace(/<rect x="6"[\s\S]*$/,'')}</g>
+  <g filter="url(#${u}f)">${ninja(u,th,132,222,64,'1')}${ball(th,282,222,128)}
+  <path d="M146,140 Q210,64 268,138" fill="none" stroke="${th.ink}" stroke-width="7" stroke-dasharray="16 11" marker-end="url(#${u}a)"/></g>
+  <circle cx="200" cy="200" r="196" fill="none" stroke="${th.ink}" stroke-opacity=".15" stroke-width="2"/></svg>`; }
+function lockStack(th){ const u=uid();
+  return `<svg viewBox="0 0 600 400">${defs(u,th)}${bg(u,th,600,400)}<g filter="url(#${u}f)">
+  ${ltr(th,96,186,'H',124)}${ninja(u,th,212,142,44,'1')}${ball(th,318,142,88)}${word(th,384,186,'P',124)}
+  ${word(th,84,340,'LIFE',124)}
+  <path d="M222,90 Q266,40 306,88" fill="none" stroke="${th.ink}" stroke-width="5" stroke-dasharray="12 9" marker-end="url(#${u}a)"/>
+  <path d="${zig(90,366,420,366,14,9)} Q470,366 482,302" fill="none" stroke="${th.ink}" stroke-width="5" stroke-linejoin="round" marker-end="url(#${u}a)"/>
+  ${hoopSide(th,508,268,.9)}</g></svg>`; }
+function lockLine(th){ const u=uid();
+  return `<svg viewBox="0 0 1000 220">${defs(u,th)}${bg(u,th,1000,220)}<g filter="url(#${u}f)">
+  ${ltr(th,96,158,'H',112)}${ninja(u,th,198,116,40,'')}${ball(th,294,116,80)}
+  ${word(th,346,158,'PLIFE',112)}
+  <path d="M208,68 Q248,24 284,66" fill="none" stroke="${th.ink}" stroke-width="4.5" stroke-dasharray="11 8" marker-end="url(#${u}a)"/>
+  <path d="${zig(704,170,850,170,8,8)} Q890,170 896,122" fill="none" stroke="${th.ink}" stroke-width="4.5" stroke-linejoin="round" marker-end="url(#${u}a)"/>
+  ${hoopSide(th,912,104,.8)}</g></svg>`; }
+
+function build(){
+  drawHero();
+  document.getElementById('book').innerHTML=[card1(),card2(),card3(),card4()].map((s,i)=>`<div class="card">${s}<div class="tagline">${['Play 01 · Green chalkboard','Play 02 · Coach whiteboard','Play 03 · Blueprint','Play 04 · Chalk on asphalt'][i]}</div></div>`).join('');
+  document.querySelectorAll('#book .card').forEach(c=>{ // the nested play in card 1 shows its finished state
+    const svg=c.querySelector('svg svg'); if(svg){ svg._th=TH.chalk; controller(svg)(7.5); }});
+  document.getElementById('locks').innerHTML=['chalk','white'].map(k=>`<div class="lock"><div class="card">${lockIcon(TH[k])}<div class="tagline">Icon · profile picture</div></div><div class="card">${lockStack(TH[k])}<div class="tagline">Stacked</div></div><div class="card full">${lockLine(TH[k])}<div class="tagline">One-line · jerseys, caps, sponsor boards</div></div></div>`).join('');
+  requestAnimationFrame(loop);
+}
+(document.fonts?document.fonts.ready:Promise.resolve()).then(build);
+})();
+</script>
+</body>
+</html>

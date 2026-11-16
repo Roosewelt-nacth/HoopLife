@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Street Hooper · Lawrance · Character sheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root { color-scheme:dark; }
+  html,body { margin:0; background:#111215; color:#f3f1ec; font-family:"Archivo",system-ui,sans-serif; }
+  .in { max-width:1500px; margin:0 auto; padding:0 16px; }
+  header { padding:20px 0 12px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px; align-items:end; }
+  .label { font:700 11px "JetBrains Mono",monospace; letter-spacing:.14em; text-transform:uppercase; color:#9c9ea6; }
+  h1 { margin:4px 0 0; font:900 clamp(24px,4vw,38px) "Archivo"; letter-spacing:-.02em; }
+  button { font:700 13px "Archivo"; color:#f3f1ec; background:#D7262E; border:0; border-radius:999px; padding:10px 18px; cursor:pointer; }
+  #wrap { background:#f5f1e8; border-radius:10px; overflow:hidden; box-shadow:0 20px 80px rgba(0,0,0,.5); }
+  canvas#sheet { display:block; width:100%; height:auto; }
+  #stage { display:none; }
+  .note { color:#9c9ea6; font-size:14px; padding:14px 0 40px; max-width:80ch; line-height:1.5; }
+  body.shot header, body.shot .note { display:none; }
+  body.shot .in { max-width:none; padding:0; } body.shot #wrap { border-radius:0; box-shadow:none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="in">
+  <header><div><div class="label">HoopLife · Character sheet</div><h1>Street Hooper · Lawrance</h1></div><button id="dl" type="button">Download PNG</button></header>
+  <div id="wrap"><canvas id="sheet" width="2300" height="1250"></canvas></div>
+  <p class="note">The real 3D HoopLife figure, rendered through a pencil shader (edge lines from the surface normals, cross-hatching by tone, a light watercolour wash). Inspired by the way @lattevisu presents a "Street Hooper" design sheet. Original character, not a copy.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(function () {
+  "use strict";
+  // Review links: #v=hero|front|side|back&p=stance|spin|dribble|shot|vanish&t=1.2&shot=1 (t freezes time, shot hides the UI)
+  var Q = {}; location.hash.slice(1).split("&").forEach(function (kv) { var p = kv.split("="); if (p[0]) Q[p[0]] = p[1] || "1"; });
+  if (Q.shot) document.body.classList.add("shot");
+  var stage = document.getElementById("stage"), V3 = THREE.Vector3;
+  var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.74;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.appendChild(renderer.domElement);
+  var scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.06).texture;
+  var bgC = document.createElement("canvas"); bgC.width = 8; bgC.height = 512; var bgx = bgC.getContext("2d"), gr = bgx.createRadialGradient(4, 200, 10, 4, 260, 420);
+  gr.addColorStop(0, "#3a3c43"); gr.addColorStop(0.6, "#232429"); gr.addColorStop(1, "#111215"); bgx.fillStyle = gr; bgx.fillRect(0, 0, 8, 512);
+  var bgT = new THREE.CanvasTexture(bgC); bgT.encoding = THREE.sRGBEncoding; scene.background = bgT;
+  var camera = new THREE.PerspectiveCamera(25, 1, 0.1, 100);
+  var controls = new THREE.OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 3; controls.maxDistance = 14; controls.target.set(0, 1.25, 0);
+  var VIEWS = { hero: [3.7, 2.35, 6.7], front: [0, 1.45, 7.8], side: [7.8, 1.45, 0.01], back: [0.01, 1.45, -7.8] };
+  camera.position.fromArray(VIEWS[Q.v] || VIEWS.hero);
+  var key = new THREE.DirectionalLight(0xfff0dc, 2.5); key.position.set(4, 7, 5); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.02;
+  Object.assign(key.shadow.camera, { left: -2.5, right: 2.5, top: 4, bottom: -1, near: 1, far: 20 }); scene.add(key);
+  var rimL = new THREE.DirectionalLight(0x9cbcff, 1.5); rimL.position.set(-5, 4, -4); scene.add(rimL);
+  var rimR = new THREE.DirectionalLight(0xffb09a, 0.9); rimR.position.set(5, 3, -4); scene.add(rimR);
+  scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x201c19, 0.16));
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.5 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+  // ---------- materials ----------
+  function vinyl(c, o) { return new THREE.MeshPhysicalMaterial(Object.assign({ color: c, roughness: 0.52, clearcoat: 0.3, clearcoatRoughness: 0.4, envMapIntensity: 0.16 }, o || {})); }
+  var M = {
+    suit: vinyl(0x0b0b0d, { roughness: 0.62, clearcoat: 0.22, envMapIntensity: 0.12 }),
+    suit2: vinyl(0x18191c, { roughness: 0.75, clearcoat: 0.05, envMapIntensity: 0.1 }),
+    skin: vinyl(0xd8996f, { roughness: 0.48, clearcoat: 0.15 }),
+    red: vinyl(0xae0d14, { roughness: 0.55, clearcoat: 0.25, side: THREE.DoubleSide }),
+    redDark: vinyl(0x700a0e, { roughness: 0.6 }),
+    eye: vinyl(0x050506, { roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.1 }),
+    shine: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    brow: vinyl(0x1a0f0a, { roughness: 0.7 }),
+    sash: vinyl(0x24201c, { roughness: 0.85, envMapIntensity: 0.08 }),
+    wrap: vinyl(0x24252a, { roughness: 0.85 }),
+    base: vinyl(0x0a0a0b, { roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.5, envMapIntensity: 0.1 }),
+    rimRed: vinyl(0xb3121a, { metalness: 0.2, roughness: 0.35 })
+  };
+  function add(geo, mat, parent, x, y, z) { var m = new THREE.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+  function grp(parent, x, y, z) { var g = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; }
+  function lathe(pts, seg) { return new THREE.LatheGeometry(pts.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), seg || 64); }
+
+  // ---------- superellipsoid: the Funko head shape ----------
+  // A unit sphere remapped by sign(t)|t|^E: E < 1 makes a soft rounded cube. Optional face filter cuts holes or keeps bands.
+  var HW = 1.02, HH = 0.9, HD = 0.92, E = 0.55;
+  function superGeo(sx, sy, sz, keep) {
+    var g = new THREE.SphereGeometry(1, 160, 120), p = g.attributes.position, v = new V3();
+    function f(t) { return Math.sign(t) * Math.pow(Math.abs(t), E); }
+    for (var i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); var jaw = 1 + 0.05 * Math.max(0, -v.y);   // a touch wider at the cheeks
+      p.setXYZ(i, f(v.x) * HW / 2 * sx * jaw, f(v.y) * HH / 2 * sy, f(v.z) * HD / 2 * sz); }
+    if (keep) {
+      var idx = g.index.array, out = [], a = new V3(), b = new V3(), c = new V3();
+      for (var k = 0; k < idx.length; k += 3) { a.fromBufferAttribute(p, idx[k]); b.fromBufferAttribute(p, idx[k + 1]); c.fromBufferAttribute(p, idx[k + 2]); var m = a.clone().add(b).add(c).multiplyScalar(1 / 3); if (keep(m)) out.push(idx[k], idx[k + 1], idx[k + 2]); }
+      g.setIndex(out);
+    }
+    g.computeVertexNormals(); return g;
+  }
+  // front surface depth of the head at (x, y): used to sit the eyes and brows exactly on the skin
+  function frontZ(x, y, s) { s = s || 1; var a = HW / 2 * s * (1 + 0.05 * Math.max(0, -y / (HH / 2))), b = HH / 2 * s, c = HD / 2 * s, q = 2 / E, r = 1 - Math.pow(Math.abs(x / a), q) - Math.pow(Math.abs(y / b), q); return c * Math.pow(Math.max(r, 0), E / 2); }
+  // the eye window: a rounded rectangle across the front of the face
+  var WIN = { x: 0.36, y0: -0.11, y1: 0.12 };
+  function inWindow(m, pad) { pad = pad || 0; if (m.z < 0.15) return false; var cx = Math.abs(m.x) / (WIN.x + pad), cy = (m.y - (WIN.y0 + WIN.y1) / 2) / ((WIN.y1 - WIN.y0) / 2 + pad); return Math.pow(cx, 6) + Math.pow(Math.abs(cy), 4) < 1; }
+
+  // ---------- build the figure ----------
+  var fig = new THREE.Group(); scene.add(fig);
+  // display base
+  var base = grp(fig);
+  add(lathe([[0, 0], [0.64, 0], [0.66, 0.02], [0.66, 0.1], [0.63, 0.125], [0, 0.125]]), M.base, base);
+  add(new THREE.TorusGeometry(0.645, 0.011, 8, 120), M.rimRed, base, 0, 0.122, 0).rotation.x = Math.PI / 2;
+  var HIPY = 0.44;                            // hip height: longer legs for an athletic build
+  var root = grp(fig, 0, 0.125, 0);           // feet level
+  var hips = grp(root, 0, HIPY, 0);
+  var SX = 1.2, SZ = 0.7;                     // torso is wider than deep: an athlete's chest, not a barrel
+
+  // legs: long and toned, slim pants gathered at the ankle, quad and calf shape
+  function leg(s) {
+    var hp = grp(hips, s * 0.085, 0, 0);
+    add(lathe([[0.0, 0.02], [0.08, 0.02], [0.088, -0.04], [0.082, -0.12], [0.06, -0.2], [0.0, -0.2]], 40), M.suit, hp);          // thigh
+    var kn = grp(hp, 0, -0.2, 0);
+    add(new THREE.SphereGeometry(0.058, 24, 16), M.suit, kn).scale.set(1, 0.9, 0.95);                                                // knee, blended into thigh and calf
+    add(lathe([[0.0, 0], [0.056, 0], [0.066, -0.05], [0.06, -0.1], [0.046, -0.16], [0.0, -0.16]], 40), M.suit, kn);                 // calf
+    add(new THREE.CylinderGeometry(0.05, 0.048, 0.04, 28), M.wrap, kn, 0, -0.165, 0);                                                    // ankle wrap
+    var ft = grp(kn, 0, -0.19, 0.0);
+    var shoe = add(new THREE.SphereGeometry(0.07, 40, 24), M.suit, ft, 0, -0.0, 0.035); shoe.scale.set(0.95, 0.6, 1.6);
+    add(new THREE.CylinderGeometry(0.052, 0.058, 0.05, 28), M.suit, ft, 0, 0.025, 0);
+    var toe = add(new THREE.BoxGeometry(0.006, 0.035, 0.045), M.suit2, ft, s * -0.014, -0.005, 0.135); toe.rotation.x = 0.4;
+    add(new THREE.CylinderGeometry(0.07, 0.07, 0.01, 32), M.suit2, ft, 0, -0.04, 0.035).scale.set(0.95, 1, 1.6);                     // sole
+    return { hp: hp, kn: kn, ft: ft };
+  }
+  var LL = leg(1), RL = leg(-1);
+
+  // torso: V-taper from a narrow waist to a broad chest and shoulders
+  var chest = grp(hips, 0, 0, 0);
+  var PROF = [[0.0, 0.0], [0.148, 0.0], [0.152, 0.06], [0.155, 0.14], [0.172, 0.24], [0.198, 0.34], [0.206, 0.41], [0.18, 0.47], [0.1, 0.505], [0.0, 0.51]];
+  var torso = add(lathe(PROF, 72), M.suit, chest); torso.scale.set(SX, 1, SZ);
+  function profR(y) { for (var i = 1; i < PROF.length; i++) if (y <= PROF[i][1]) { var t = (y - PROF[i - 1][1]) / (PROF[i][1] - PROF[i - 1][1]); return PROF[i - 1][0] + (PROF[i][0] - PROF[i - 1][0]) * t; } return 0.1; }
+  function frontBody(x, y) { var r = profR(y), u = x / SX; return SZ * Math.sqrt(Math.max(0, r * r - u * u)); }
+  // chest and back muscle shape under the cloth
+  [-1, 1].forEach(function (s) { var pec = add(new THREE.SphereGeometry(0.1, 32, 20), M.suit, chest, s * 0.085, 0.36, frontBody(s * 0.085, 0.36) - 0.07); pec.scale.set(1.05, 0.72, 0.6); });
+  // crossover gi: raised lapels that follow the chest
+  function lapel(x0, y0, x1, y1) { var pts = []; for (var i = 0; i <= 18; i++) { var t = i / 18, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t; pts.push(new V3(x, y, frontBody(x, y) + 0.012 + (y > 0.3 ? 0.02 : 0))); }
+    return add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.016, 8, false), M.suit2, chest); }
+  lapel(-0.12, 0.48, 0.1, 0.13); lapel(0.12, 0.48, 0.015, 0.31);
+  // sash at the narrow waist, knot, tails and a thin red line
+  add(lathe([[0.158, 0.02], [0.163, 0.05], [0.163, 0.11], [0.158, 0.135]], 72), M.sash, chest).scale.set(SX, 1, SZ);
+  var redLine = add(new THREE.TorusGeometry(0.162, 0.005, 8, 96), M.rimRed, chest, 0, 0.128, 0); redLine.rotation.x = Math.PI / 2; redLine.scale.set(SX, SZ, 1);
+  var knot = add(new THREE.SphereGeometry(0.036, 24, 16), M.sash, chest, 0.07, 0.075, frontBody(0.07, 0.075) + 0.012); knot.scale.set(1.3, 1, 0.7);
+  var sashTails = [grp(chest, 0.06, 0.06, frontBody(0.06, 0.06) + 0.012), grp(chest, 0.09, 0.06, frontBody(0.09, 0.06) + 0.01)];
+  sashTails.forEach(function (j, i) { var t = add(new THREE.CapsuleGeometry(0.017, 0.09 - i * 0.02, 6, 12), M.sash, j, 0, -0.065, 0); t.scale.z = 0.4; });
+
+  // arms: rounded deltoids, toned upper arm and forearm, wrist wraps, compact fists
+  function arm(s) {
+    var sh = grp(chest, s * 0.255, 0.43, 0);
+    add(new THREE.SphereGeometry(0.066, 32, 20), M.suit, sh, 0, -0.005, 0).scale.set(1.12, 0.9, 0.95);                              // deltoid, blended into the shoulder line
+    add(lathe([[0.0, 0.0], [0.058, 0.0], [0.062, -0.06], [0.054, -0.13], [0.046, -0.17], [0.0, -0.17]], 32), M.suit, sh);          // bicep
+    var el = grp(sh, 0, -0.17, 0);
+    add(new THREE.SphereGeometry(0.045, 20, 14), M.suit, el);
+    add(lathe([[0.0, 0.0], [0.048, 0.0], [0.052, -0.04], [0.044, -0.1], [0.036, -0.13], [0.0, -0.13]], 32), M.suit, el);          // forearm
+    add(new THREE.CylinderGeometry(0.042, 0.04, 0.05, 28), M.wrap, el, 0, -0.12, 0);
+    var hand = grp(el, 0, -0.18, 0);
+    var palm = add(new THREE.SphereGeometry(0.05, 32, 20), M.skin, hand); palm.scale.set(0.95, 1.1, 0.85);
+    for (var f = 0; f < 4; f++) { var fg = add(new THREE.CapsuleGeometry(0.013, 0.022, 4, 12), M.skin, hand, s * 0.022, 0.018 - f * 0.02, 0.032); fg.rotation.z = Math.PI / 2; }
+    var th = add(new THREE.CapsuleGeometry(0.014, 0.022, 4, 12), M.skin, hand, s * -0.036, 0.012, 0.026); th.rotation.set(0.4, 0, s * 0.6);
+    return { sh: sh, el: el, hand: hand };
+  }
+  var LA = arm(1), RA = arm(-1);
+  add(new THREE.CylinderGeometry(0.075, 0.1, 0.07, 32), M.suit, chest, 0, 0.525, 0);                // neck
+  add(new THREE.CylinderGeometry(0.11, 0.13, 0.035, 32), M.suit2, chest, 0, 0.5, 0);                 // collar
+
+  // ---------- the big head ----------
+  var head = grp(chest, 0, 0.555 + HH / 2 - 0.03, 0.0);
+  var headPivot = head;
+  add(superGeo(0.985, 0.985, 0.985), M.skin, head);                                                     // skin core
+  // Smooth cuts: the window and the bandana edges are cut per pixel in the shader, so the edges are perfectly clean.
+  function cutMat(base, glsl) {
+    var m = base.clone();
+    m.onBeforeCompile = function (sh) {
+      sh.vertexShader = "varying vec3 vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = position;");
+      sh.fragmentShader = "varying vec3 vL;\nfloat winF(vec3 p, float pad){ if (p.z < 0.15) return 2.0; float cx = abs(p.x) / (" + WIN.x.toFixed(3) + " + pad); float cy = abs(p.y - (" + ((WIN.y0 + WIN.y1) / 2).toFixed(3) + ")) / (" + ((WIN.y1 - WIN.y0) / 2).toFixed(3) + " + pad); return pow(cx, 6.0) + pow(cy, 4.0); }\n" +
+        sh.fragmentShader.replace("void main() {", "void main() {\n" + glsl);
+    };
+    m.customProgramCacheKey = function () { return glsl; };
+    return m;
+  }
+  var mask = add(superGeo(1, 1, 1), cutMat(M.suit, "if (winF(vL, 0.0) < 1.0) discard;"), head);                       // mask with the eye window cut out
+  var lip = add(superGeo(1.012, 1.012, 1.012), cutMat(M.suit2, "float w0 = winF(vL, 0.0), w1 = winF(vL, 0.032); if (!(w1 < 1.0 && w0 >= 1.0)) discard;"), head);   // soft raised edge round the window
+  // eyes: big glossy Funko ovals on the skin, each with two catch-lights
+  [-1, 1].forEach(function (s) {
+    var x = s * 0.165, y = 0.0, z = frontZ(x, y, 0.985);
+    var e = add(new THREE.SphereGeometry(0.078, 40, 28), M.eye, head, x, y, z - 0.018); e.scale.set(1, 1.08, 0.42);
+    add(new THREE.CircleGeometry(0.018, 20), M.shine, head, x - s * 0.028, y + 0.03, z + 0.015);
+    add(new THREE.CircleGeometry(0.008, 12), M.shine, head, x - s * 0.002, y - 0.032, z + 0.014);
+    // brow: a short angled tube following the skin, low and inward for determination
+    var bp = []; for (var i = 0; i <= 8; i++) { var t = i / 8, bx = s * (0.075 + t * 0.15), by = 0.1 - (1 - t) * 0.028; bp.push(new V3(bx, by, frontZ(bx, by, 0.985) + 0.006)); }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bp), 24, 0.011, 8, false), M.brow, head);
+  });
+  // bandana: a band of the head surface itself, just above the eye window, so it wraps perfectly
+  var bandY0 = 0.16, bandY1 = 0.29;
+  var band = add(superGeo(1.03, 1.03, 1.03), cutMat(M.red, "if (vL.y < " + bandY0.toFixed(3) + " || vL.y > " + bandY1.toFixed(3) + ") discard;"), head);
+  [bandY0, bandY1].forEach(function (yy) {                                     // rolled edges top and bottom
+    var pts = []; for (var i = 0; i <= 96; i++) { var a = i / 96 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      var u = Math.pow(Math.abs(yy / (HH / 2 * 1.03)), 1 / E), rr = Math.sqrt(Math.max(0, 1 - u * u));
+      var k = Math.pow(Math.pow(Math.abs(ca), 2 / E) + Math.pow(Math.abs(sa), 2 / E), -E / 2) * Math.pow(rr, E);
+      pts.push(new V3(ca * k * HW / 2 * 1.03, yy, sa * k * HD / 2 * 1.03)); }
+    add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 200, 0.008, 6, true), M.redDark, head);
+  });
+  // knot at the back-right with two loops
+  var kn = grp(head, 0.16, (bandY0 + bandY1) / 2, -HD / 2 * 1.03 - 0.01);
+  add(new THREE.SphereGeometry(0.06, 28, 20), M.red, kn).scale.set(1.3, 1, 0.75);
+  [[-1, 0.7], [1, -0.7]].forEach(function (l) { var tr = add(new THREE.TorusGeometry(0.045, 0.022, 14, 28), M.red, kn, l[0] * 0.06, 0.02, -0.015); tr.rotation.set(0, l[1], l[0] * 0.5); tr.scale.set(1, 0.8, 1); });
+  // tails: tapered, twisting ribbons, rebuilt every frame so they flow
+  function Tail(len, w0, w1, phase, side) {
+    this.n = 40; this.len = len; this.w0 = w0; this.w1 = w1; this.phase = phase; this.side = side;
+    var geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array((this.n + 1) * 6), 3));
+    var idx = []; for (var i = 0; i < this.n; i++) { var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } geo.setIndex(idx);
+    this.mesh = new THREE.Mesh(geo, M.red); this.mesh.castShadow = true; kn.add(this.mesh);
+  }
+  Tail.prototype.update = function (t, wind) {
+    var p = this.mesh.geometry.attributes.position, pt = new V3(0, 0, 0), dir = new V3();
+    for (var i = 0; i <= this.n; i++) {
+      var s = i / this.n, sway = Math.sin(t * 3.2 + s * 4 + this.phase) * 0.18 * wind * s, lift = Math.sin(t * 2.1 + this.phase) * 0.05 * wind * s;
+      var x = this.side * (0.04 + s * 0.34) + sway * 0.6, y = -s * this.len * (0.75 - 0.25 * wind) + lift, z = -s * this.len * (0.45 + 0.35 * wind) + sway * 0.3;
+      var w = this.w0 + (this.w1 - this.w0) * s, tw = s * 1.4 + Math.sin(t * 2.6 + s * 3 + this.phase) * 0.5 * wind;
+      dir.set(Math.cos(tw) * 0.25, Math.cos(tw), Math.sin(tw)).normalize().multiplyScalar(w);
+      p.setXYZ(i * 2, x - dir.x, y - dir.y, z - dir.z); p.setXYZ(i * 2 + 1, x + dir.x, y + dir.y, z + dir.z);
+    }
+    p.needsUpdate = true; this.mesh.geometry.computeVertexNormals(); this.mesh.geometry.computeBoundingSphere();
+  };
+  var tails = [new Tail(0.66, 0.085, 0.05, 0, 1), new Tail(0.8, 0.078, 0.045, 1.7, 0.45)];
+
+  // ---------- the B1 ball ----------
+  // Regulation 8-panel basketball, painted per pixel on the sphere so every seam curves correctly:
+  // a horizontal great circle, a vertical great circle, and two curved side seams that cross the horizontal seam only.
+  var BWd = 1024, BHt = 512, bc = document.createElement("canvas"); bc.width = BWd; bc.height = BHt; var bx = bc.getContext("2d");
+  var img = bx.createImageData(BWd, BHt), d = img.data, SEAM = 0.022;
+  for (var j = 0; j < BHt; j++) {
+    var th = (j + 0.5) / BHt * Math.PI, st = Math.sin(th), ny = Math.cos(th);
+    for (var i = 0; i < BWd; i++) {
+      var ph = (i + 0.5) / BWd * Math.PI * 2, nx = -Math.cos(ph) * st, nz = Math.sin(ph) * st;
+      var eq = Math.abs(ny), mer = Math.abs(nx);                                   // horizontal seam (normal Y), vertical seam through front and back (normal X)
+      var cy = ny * 1.18, ca = Math.acos(Math.min(1, Math.abs(nx) / Math.sqrt(nx * nx + cy * cy + nz * nz)));   // angle from the left/right axis, so they never touch the vertical seam
+      var side = Math.abs(ca - 0.92);                                              // curved seams: rings round the left and right panels
+      var dist = Math.min(eq, mer, side), k = (j * BWd + i) * 4;
+      var grain = 0.9 + 0.1 * Math.sin(i * 2.7 + j * 1.3) * Math.cos(i * 1.1 - j * 2.9), panel = 0.94 + 0.06 * (Math.abs(nz) + Math.abs(nx)) * 0.5;
+      var r = 191 * grain * panel, g = 82 * grain * panel, b = 27 * grain * panel;
+      if (dist < SEAM) { var e = Math.min(1, (SEAM - dist) / 0.006); r += (24 - r) * e; g += (16 - g) * e; b += (12 - b) * e; }
+      else if (dist < SEAM + 0.01) { var sh = 1 - (dist - SEAM) / 0.01; r *= 1 - 0.25 * sh; g *= 1 - 0.25 * sh; b *= 1 - 0.25 * sh; }   // seams sit in a groove
+      d[k] = r; d[k + 1] = g; d[k + 2] = b; d[k + 3] = 255;
+    }
+  }
+  bx.putImageData(img, 0, 0);
+  for (var pb = 0; pb < 26000; pb++) { bx.fillStyle = "rgba(0,0,0," + (Math.random() * 0.1) + ")"; bx.beginPath(); bx.arc(Math.random() * BWd, Math.random() * BHt, 1.1, 0, 7); bx.fill(); }   // pebbled leather
+  // HoopLife heartbeat replaces the front stretch of the horizontal seam (front = +Z = u 0.25)
+  var cx0 = BWd * 0.25, cy0 = BHt / 2;
+  bx.fillStyle = "#bf521b"; bx.fillRect(cx0 - 64, cy0 - 7, 128, 14); bx.fillRect(cx0 - 8, cy0 - 40, 16, 80);   // the B1 logo: the pulse breaks through both seams at the front
+  bx.strokeStyle = "#ffffff"; bx.lineWidth = 9; bx.lineJoin = "round"; bx.lineCap = "round"; bx.beginPath();
+  [[-62, 0], [-20, 0], [-8, -26], [8, 30], [20, 0], [62, 0]].forEach(function (p, q) { bx[q ? "lineTo" : "moveTo"](cx0 + p[0], cy0 + p[1]); }); bx.stroke();
+  var bt = new THREE.CanvasTexture(bc); bt.encoding = THREE.sRGBEncoding; bt.anisotropy = 8;
+  var ball = add(new THREE.SphereGeometry(0.2, 64, 40), new THREE.MeshPhysicalMaterial({ map: bt, roughness: 0.6, clearcoat: 0.2, envMapIntensity: 0.2 }), fig);
+
+  // ---------- smoke for the vanish ----------
+  var puffs = []; for (var p = 0; p < 44; p++) { var pm = new THREE.Mesh(new THREE.IcosahedronGeometry(0.08, 2), new THREE.MeshStandardMaterial({ color: 0x5f616a, transparent: true, opacity: 0, roughness: 1, depthWrite: false })); scene.add(pm); puffs.push({ m: pm, a: p * 2.399, y: 0.15 + (p % 11) * 0.16, r: 0.18 + (p % 5) * 0.08 }); }
+
+  // ---------- poses ----------
+  function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function seg(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+  var pose = Q.p || "stance", t0 = performance.now(), tmp = new V3();
+  function reset() {
+    [LA, RA].forEach(function (a) { a.sh.rotation.set(0, 0, 0); a.el.rotation.set(0, 0, 0); a.hand.rotation.set(0, 0, 0); });
+    [LL, RL].forEach(function (l) { l.hp.rotation.set(0, 0, 0); l.kn.rotation.set(0, 0, 0); l.ft.rotation.set(0, 0, 0); });
+    root.position.set(0, 0.125, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(1); hips.position.y = HIPY; chest.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0);
+  }
+  function handWorld(a) { a.hand.updateWorldMatrix(true, false); return a.hand.getWorldPosition(tmp).clone(); }
+
+  // =====================================================================
+  //  Pencil character sheet. The figure is the approved 3D model; every view is rendered twice
+  //  (surface normals + shaded colour) and combined in a pencil shader.
+  // =====================================================================
+  if (location.hash.indexOf("shot") >= 0) document.body.classList.add("shot");
+  controls.enabled = false; base.visible = false; floor.visible = false;
+  scene.remove(key); scene.remove(rimL); scene.remove(rimR); scene.children.filter(function (c) { return c.isHemisphereLight; }).forEach(function (h) { scene.remove(h); });
+    // ===== Hooper makeover (shared by the sheet and the site) =====
+  // Not a ninja any more: a street hooper in a black hoodie (hood up), a red full-face mask with white angular lens eyes
+  // (from his profile picture; an original mask design), shorts, socks and white sneakers.
+  function hooperLook(kit) {
+    var tan = 0xb27a50, redHex = [0xae0d14, 0x700a0e];
+    var maskM = vinyl(0xc4121b, { roughness: 0.5, clearcoat: 0.3 }), legM = vinyl(tan, { roughness: 0.55 }), sockM = vinyl(0xf1f1ee, { roughness: 0.8 }), shortsM = vinyl(0x1a1a1f, { roughness: 0.75 }),
+      shoeM = vinyl(0xf4f4f1, { roughness: 0.45, clearcoat: 0.3 }), soleM = vinyl(0xD7262E, { roughness: 0.6 }), cordM = vinyl(0xe9e9e4, { roughness: 0.7 }), lensM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.3 }), lineM = new THREE.MeshBasicMaterial({ color: 0x0c0c0e });
+    // 1. face = red mask (the hood cut-out shows it); hands and legs get a skin tone
+    head.children.forEach(function (c) { if (c.material === M.skin) c.material = maskM; });
+    M.skin.color.setHex(tan);
+    // 2. take away the ninja pieces: bandana, knot, tails, rolled edges, brows, sash, lapels, belt knot, red line, old eyes
+    head.traverse(function (o) { var ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(function (m) { if (m.color && redHex.indexOf(m.color.getHex()) >= 0) o.visible = false; if (m === M.brow || m === M.eye || m === M.shine) o.visible = false; }); });
+    chest.children.forEach(function (o) { if (o.material === M.sash || o.material === M.rimRed || (o.geometry && o.geometry.type === "TubeGeometry")) o.visible = false; if (o.isGroup) o.traverse(function (q) { if (q.material === M.sash) q.visible = false; }); });
+    sashTails.forEach(function (j) { j.visible = false; });
+    // 3. white lens eyes with a black outline, angled in
+    [-1, 1].forEach(function (s) {
+      var P = [[-0.092, -0.03], [-0.02, 0.014], [0.076, 0.052], [0.118, 0.036], [0.106, -0.006], [0.02, -0.052]].map(function (p) { return new THREE.Vector2(s * p[0], p[1]); }); if (s < 0) P.reverse();
+      var shp = new THREE.Shape(P), x = s * 0.185, y = 0.005, z = frontZ(x, y, 0.985), pad = 1.2;
+      var line = new THREE.Mesh(new THREE.ShapeGeometry(shp), lineM); line.scale.set(pad * 1.28, pad * 1.62, 1); line.position.set(x - s * 0.006, y, z + 0.003); line.rotation.y = s * 0.3; head.add(line);
+      var lens = new THREE.Mesh(new THREE.ShapeGeometry(shp), lensM); lens.scale.set(1.3, 1.42, 1); lens.position.set(x, y, z + 0.007); lens.rotation.y = s * 0.3; head.add(lens);
+    });
+    if (kit !== "game") {
+    // 4. hoodie details: ribbed hem, kangaroo pocket, two drawstrings
+    var hem = add(lathe([[0.164, 0.0], [0.172, 0.0], [0.172, 0.045], [0.164, 0.045]], 72), M.suit2, chest); hem.scale.set(SX, 1, SZ);
+    var pocket = add(new THREE.BoxGeometry(0.19, 0.085, 0.03), M.suit2, chest, 0, 0.13, frontBody(0, 0.13) + 0.012); pocket.rotation.x = -0.12;
+    [-1, 1].forEach(function (s) { var cd = add(new THREE.CapsuleGeometry(0.0065, 0.13, 4, 8), cordM, chest, s * 0.04, 0.4, frontBody(s * 0.04, 0.4) + 0.017); cd.rotation.z = s * 0.06; add(new THREE.SphereGeometry(0.011, 10, 8), cordM, chest, s * 0.046, 0.325, frontBody(s * 0.046, 0.325) + 0.019); });
+    }
+    // 5. shorts, bare knee and calf, white socks and sneakers
+    [LL, RL].forEach(function (L) {
+      add(lathe([[0, 0.035], [0.104, 0.035], [0.116, -0.06], [0.126, -0.205], [0, -0.205]], 40), shortsM, L.hp);
+      var hemT = add(new THREE.TorusGeometry(0.126, 0.007, 8, 40), soleM, L.hp, 0, -0.205, 0); hemT.rotation.x = Math.PI / 2;
+      L.kn.children.forEach(function (c, i) { if (i === 0 || i === 1) c.material = legM; if (i === 2) c.material = sockM; });
+      add(new THREE.CylinderGeometry(0.058, 0.064, 0.115, 28), sockM, L.kn, 0, -0.105, 0);
+      L.ft.children.forEach(function (c, i) { c.material = (i === 0 || i === 1) ? shoeM : (i === 2 ? soleM : sockM); });
+      L.ft.scale.set(1.12, 1.12, 1.12);
+    });
+  }
+
+  // Game kit from his pinned reels: black + lime sleeveless jersey, red + white shorts over black leggings, bare arms.
+  function gameKit() {
+    var lime = vinyl(0xb8e61e, { roughness: 0.6 }), jersey = vinyl(0x0f0f12, { roughness: 0.7 }), arm = vinyl(0x5a3622, { roughness: 0.55 }), shortsR = vinyl(0xD7262E, { roughness: 0.7 }), white = vinyl(0xf3f3ef, { roughness: 0.7 }), blk = vinyl(0x101013, { roughness: 0.7 });
+    M.skin.color.setHex(0x5a3622);
+    torso.material = jersey;
+    [LA, RA].forEach(function (A) { A.sh.children.forEach(function (c, i) { if (i < 2) c.material = arm; }); A.el.children.forEach(function (c, i) { if (i < 2) c.material = arm; if (i === 2) c.material = shortsR; }); });
+    var neck = add(new THREE.TorusGeometry(0.1, 0.011, 8, 40), lime, chest, 0, 0.49, 0.02); neck.rotation.x = Math.PI / 2 - 0.35;
+    var hem = add(lathe([[0.164, 0.0], [0.172, 0.0], [0.172, 0.04], [0.164, 0.04]], 72), lime, chest); hem.scale.set(SX, 1, SZ);
+    var cv = document.createElement("canvas"); cv.width = 128; cv.height = 96; var cx = cv.getContext("2d"); cx.fillStyle = "#b8e61e"; cx.font = "900 70px Archivo, Arial, sans-serif"; cx.textAlign = "center"; cx.fillText("HL", 64, 72); var tx = new THREE.CanvasTexture(cv); tx.encoding = THREE.sRGBEncoding;
+    var num = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.09), new THREE.MeshBasicMaterial({ map: tx, transparent: true })); num.position.set(0, 0.3, frontBody(0, 0.3) + 0.016); chest.add(num);
+
+    // shorts: red body, white hem; leggings stay black below the knee
+    [LL, RL].forEach(function (L) { L.hp.children.forEach(function (c) { if (c.geometry && c.geometry.type === "LatheGeometry" && c.material !== M.suit) c.material = shortsR; if (c.geometry && c.geometry.type === "TorusGeometry") c.material = white; }); L.kn.children.forEach(function (c, i) { if (i === 0 || i === 1) c.material = blk; }); });
+  }
+  hooperLook("game"); gameKit();
+  scene.background = null; scene.fog = null;
+  var kl = new THREE.DirectionalLight(0xffffff, 2.3); kl.position.set(3, 6, 5); scene.add(kl);
+  var fl = new THREE.DirectionalLight(0xffffff, 0.9); fl.position.set(-4, 2, 3); scene.add(fl);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 0.6));
+  renderer.setPixelRatio(1); renderer.toneMapping = THREE.NoToneMapping;
+  puffs.forEach(function (q) { q.m.visible = false; });
+
+  // ---------- poses ----------
+  function setPose(name) {
+    reset(); root.position.set(0, 0, 0); ball.visible = false; chest.rotation.set(0, 0, 0); head.rotation.set(0, 0, 0);
+    if (name === "stance") {
+      LL.hp.rotation.z = 0.1; RL.hp.rotation.z = -0.1; LL.ft.rotation.z = -0.1; RL.ft.rotation.z = 0.1;
+      LA.sh.rotation.set(0.03, 0, 0.26); RA.sh.rotation.set(0.03, 0, -0.26); LA.el.rotation.x = RA.el.rotation.x = -0.2; head.rotation.x = 0.04;
+    } else if (name === "dribble") {
+      hips.position.y = HIPY - 0.06; chest.rotation.x = 0.22; head.rotation.x = -0.2;
+      LL.hp.rotation.set(-0.55, 0, 0.14); LL.kn.rotation.x = 0.75; RL.hp.rotation.set(0.3, 0, -0.14); RL.kn.rotation.x = 0.4;
+      RA.sh.rotation.set(-1.05, 0, -0.3); RA.el.rotation.x = -0.75; LA.sh.rotation.set(-0.6, 0, 0.85); LA.el.rotation.x = -0.3;
+    }
+    else if (name === "shot") { root.position.y = 0.3; hips.position.y = HIPY - 0.03; head.rotation.x = -0.22; chest.rotation.x = -0.04; LL.hp.rotation.set(-0.25, 0, 0.1); LL.kn.rotation.x = 0.5; RL.hp.rotation.set(0.1, 0, -0.1); RL.kn.rotation.x = 0.3; LA.sh.rotation.set(-2.5, 0, 0.32); LA.el.rotation.x = -0.35; RA.sh.rotation.set(-2.3, 0, -0.22); RA.el.rotation.x = -0.25; }
+    else if (name === "dunk") { root.position.y = 0.75; head.rotation.x = -0.3; chest.rotation.x = -0.08; LL.hp.rotation.set(-1.0, 0, 0.12); LL.kn.rotation.x = 1.25; RL.hp.rotation.set(0.35, 0, -0.12); RL.kn.rotation.x = 0.25; RA.sh.rotation.set(-3.0, 0, -0.2); RA.el.rotation.x = -0.1; LA.sh.rotation.set(-0.5, 0, 1.0); LA.el.rotation.x = -0.2; }
+    else if (name === "cross") { hips.position.y = HIPY - 0.12; chest.rotation.x = 0.3; head.rotation.x = -0.15; LL.hp.rotation.set(-0.3, 0, 0.42); LL.kn.rotation.x = 0.85; RL.hp.rotation.set(-0.3, 0, -0.42); RL.kn.rotation.x = 0.85; RA.sh.rotation.set(-0.35, 0, -1.15); RA.el.rotation.x = -0.4; LA.sh.rotation.set(-0.9, 0, 0.6); LA.el.rotation.x = -1.0; }
+    tails.forEach(function (tl) { tl.update(1.4, 0.6); }); sashTails.forEach(function (j, i) { j.rotation.z = Math.sin(1.4 * 2.5 + i) * 0.08; });
+    fig.updateMatrixWorld(true);
+  }
+
+  // ---------- pencil shader ----------
+  var rts = {}, nMat = new THREE.MeshNormalMaterial();
+  function rt(w, h, tag) { var k = w + "x" + h + tag; return rts[k] || (rts[k] = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat })); }
+  var qScene = new THREE.Scene(), qCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  var post = new THREE.ShaderMaterial({
+    uniforms: { tN: { value: null }, tC: { value: null }, res: { value: new THREE.Vector2(1, 1) }, seed: { value: 1 }, thick: { value: 1.3 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
+    fragmentShader: [
+      "uniform sampler2D tN, tC; uniform vec2 res; uniform float seed, thick; varying vec2 vUv;",
+      "float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }",
+      "float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }",
+      "vec4 N(vec2 uv){ return texture2D(tN, uv); }",
+      "void main(){",
+      "  vec2 px = 1.0 / res; vec2 uv = vUv;",
+      "  vec2 wob = vec2(vn(uv * res * 0.018 + seed), vn(uv * res * 0.018 + seed + 17.0)) - 0.5; uv += wob * px * 3.2;",
+      "  vec4 c0 = N(uv); float t = thick;",
+      "  vec4 a = N(uv + px * vec2(-t, -t)), b = N(uv + px * vec2(0.0, -t)), c = N(uv + px * vec2(t, -t)), d = N(uv + px * vec2(-t, 0.0)), e = N(uv + px * vec2(t, 0.0)), f = N(uv + px * vec2(-t, t)), g = N(uv + px * vec2(0.0, t)), hh = N(uv + px * vec2(t, t));",
+      "  vec4 gx = (c + 2.0 * e + hh) - (a + 2.0 * d + f); vec4 gy = (f + 2.0 * g + hh) - (a + 2.0 * b + c);",
+      "  float edge = length(gx.rgb) + length(gy.rgb) + 3.2 * (abs(gx.a) + abs(gy.a));",
+      "  float line = smoothstep(0.7, 1.7, edge);",
+      "  float grain = 0.5 + 0.5 * vn(uv * res * 0.8 + seed * 3.0); line *= mix(0.5, 1.0, grain);",
+      "  vec4 cc = texture2D(tC, uv); float L = dot(cc.rgb, vec3(0.299, 0.587, 0.114));",
+      "  float body = c0.a;",
+      "  vec3 wash = mix(vec3(1.0), pow(max(cc.rgb, vec3(0.0)), vec3(0.62)), 0.95);",
+      "  vec3 col = vec3(0.965, 0.95, 0.92); col = mix(col, col * wash, body * 0.9);",
+      "  float dark = 1.0 - pow(clamp(L, 0.0, 1.0), 0.45); vec2 p = uv * res;",
+      "  float h1 = abs(sin((p.x + p.y) * 0.62 + vn(p * 0.05) * 3.0)); float h2 = abs(sin((p.x - p.y) * 0.62 + vn(p * 0.05 + 9.0) * 3.0));",
+      "  float s1 = step(0.8, h1) * step(0.3, dark); float s2 = step(0.8, h2) * step(0.55, dark); float s3 = step(0.5, h1) * step(0.78, dark);",
+      "  float hatch = max(max(s1 * 0.5, s2 * 0.55), s3 * 0.6) * body;",
+      "  vec3 pencil = vec3(0.12, 0.12, 0.15);",
+      "  col = mix(col, pencil, hatch * (0.6 + 0.4 * grain)); col = mix(col, pencil, clamp(line, 0.0, 1.0) * 0.94);",
+      "  float alpha = clamp(max(body * 0.94, line), 0.0, 1.0);",
+      "  gl_FragColor = vec4(col, alpha);",
+      "}"].join("\n")
+  });
+  var qMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); qMesh.frustumCulled = false; qScene.add(qMesh);
+  var seedN = 1;
+  function shoot(cam, w, h, S) {                       // returns a canvas of w*S x h*S with a transparent background
+    var W = Math.round(w * S), H = Math.round(h * S), A = rt(W, H, "a"), B = rt(W, H, "b"), C = rt(W, H, "c");
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(A); renderer.clear(); scene.overrideMaterial = nMat; renderer.render(scene, cam); scene.overrideMaterial = null;
+    renderer.setRenderTarget(B); renderer.clear(); renderer.render(scene, cam);
+    post.uniforms.tN.value = A.texture; post.uniforms.tC.value = B.texture; post.uniforms.res.value.set(W, H); post.uniforms.seed.value = (seedN += 7.3); post.uniforms.thick.value = 1.1 * S;
+    renderer.setRenderTarget(C); renderer.clear(); renderer.render(qScene, qCam); renderer.setRenderTarget(null);
+    var buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(C, 0, 0, W, H, buf);
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H; var cx = cv.getContext("2d"), img = cx.createImageData(W, H);
+    for (var y = 0; y < H; y++) { var src = (H - 1 - y) * W * 4, dst = y * W * 4; for (var x = 0; x < W * 4; x++) img.data[dst + x] = buf[src + x]; }
+    cx.putImageData(img, 0, 0); return cv;
+  }
+  function ortho(cx, cy, ch, w, h, dist) { var cw = ch * w / h, c = new THREE.OrthographicCamera(-cw / 2, cw / 2, ch / 2, -ch / 2, 0.1, 40); c.position.set(cx, cy, dist || 12); c.lookAt(cx, cy, 0); return c; }
+  function fit(obj, w, h, m) { var b = new THREE.Box3().setFromObject(obj), s = b.getSize(new V3()), c = b.getCenter(new V3()); return ortho(c.x, c.y, Math.max(s.y, s.x * h / w) * (m || 1.12), w, h); }
+  function persp(fov, w, h, px, py, pz, tx, ty, tz) { var c = new THREE.PerspectiveCamera(fov, w / h, 0.1, 60); c.position.set(px, py, pz); c.lookAt(tx, ty, tz); return c; }
+
+  // ---------- the views (layout follows the reference sheet: head study, uniform detail, big low-angle hero, turnaround, footwear, notes) ----------
+  var S = 1.6, V = {};
+  function bodyBox() { return new THREE.Box3().setFromObject(root); }
+  function holdBall(hand, dy) { var hd = hand.hand.getWorldPosition(new V3()); ball.visible = true; ball.scale.setScalar(1.7); ball.position.set(hd.x, hd.y - (dy || 0.38), hd.z + 0.03); ball.rotation.set(0.1, 0.4, 0); fig.updateMatrixWorld(true); }
+  function build() {
+    var out = {}, i;
+    setPose("stance"); var box = bodyBox(), BH = box.max.y - box.min.y, headH = HH; out.BH = BH; out.heads = BH / headH;
+    // 01 head study
+    [["h_front", 0], ["h_tq", 0.8]].forEach(function (v) { setPose("stance"); root.rotation.y = v[1]; fig.updateMatrixWorld(true); out[v[0]] = shoot(fit(head, 320, 300, 1.22), 320, 300, S); });
+    // 02 uniform detail
+    setPose("stance"); root.rotation.y = 0; fig.updateMatrixWorld(true);
+    out.jersey = shoot(ortho(0, box.min.y + BH * 0.5, BH * 0.34, 220, 270), 220, 270, S);
+    out.shorts = shoot(ortho(0, box.min.y + BH * 0.27, BH * 0.3, 220, 270), 220, 270, S);
+    setPose("stance"); root.rotation.y = 0.9; fig.updateMatrixWorld(true); out.arm = shoot(fit(LA.sh, 220, 270, 1.3), 220, 270, S);
+    // 03 turnaround
+    [["t_front", 0], ["t_side", Math.PI / 2], ["t_back", Math.PI]].forEach(function (v) { setPose("stance"); root.rotation.y = v[1]; fig.updateMatrixWorld(true); out[v[0]] = shoot(fit(root, 210, 430, 1.1), 210, 430, S); });
+    // 04 footwear
+    [["f_side", Math.PI / 2], ["f_back", Math.PI], ["f_tq", 0.7]].forEach(function (v) { setPose("stance"); root.rotation.y = v[1]; fig.updateMatrixWorld(true); var fb = new THREE.Box3().setFromObject(RL.ft), fc = fb.getCenter(new V3()); out[v[0]] = shoot(ortho(fc.x, fc.y + 0.07, 0.6, 210, 160), 210, 160, S); });
+    // 05 small action pose for the notes
+    setPose("dribble"); root.rotation.y = 0.5; fig.updateMatrixWorld(true); holdBall(RA, 0.38); out.note = shoot(fit(root, 200, 260, 1.15), 200, 260, S);
+    // hero: low angle, ball held at his side, looking down at the viewer
+    setPose("stance"); root.rotation.y = -0.35; head.rotation.x = 0.12; fig.updateMatrixWorld(true); holdBall(RA, 0.38);
+    out.hero = shoot(persp(30, 700, 1100, 1.5, 0.3, 6.3, 0, 1.25, 0), 700, 1100, S);
+    return out;
+  }
+
+  // ---------- the sheet ----------
+  var CW = 2300, CH = 1250, cvs = document.getElementById("sheet"), g = cvs.getContext("2d"), PEN = "#26262c", FAINT = "rgba(38,38,44,.38)";
+  function T(str, x, y, font, col, al) { g.font = font; g.fillStyle = col || PEN; g.textAlign = al || "left"; g.fillText(str, x, y); }
+  function line(x1, y1, x2, y2, w, col) { g.strokeStyle = col || PEN; g.lineWidth = w || 1.6; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  function arrow(x1, y1, cx, cy, x2, y2) { g.strokeStyle = PEN; g.lineWidth = 1.7; g.lineCap = "round"; g.beginPath(); g.moveTo(x1, y1); g.quadraticCurveTo(cx, cy, x2, y2); g.stroke(); var a = Math.atan2(y2 - cy, x2 - cx); g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 11 * Math.cos(a - 0.45), y2 - 11 * Math.sin(a - 0.45)); g.moveTo(x2, y2); g.lineTo(x2 - 11 * Math.cos(a + 0.45), y2 - 11 * Math.sin(a + 0.45)); g.stroke(); }
+  function cross(x, y, r) { r = r || 12; g.strokeStyle = FAINT; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
+  function label(str, x, y) { T(str, x, y, "700 13px 'JetBrains Mono', monospace", FAINT); }
+  function cap(str, x, y, sz) { T(str, x, y, "700 " + (sz || 24) + "px Caveat, cursive"); }
+  function cell(img, x, y, w, h) { g.strokeStyle = "rgba(38,38,44,.16)"; g.lineWidth = 1.2; g.strokeRect(x, y, w, h); g.drawImage(img, x, y, w, h); }
+  function ruler(x, y0, y1, n) { line(x, y0, x, y1, 1.4, FAINT); for (var i = 0; i <= n; i++) { var y = y0 + (y1 - y0) * i / n, long = i % 5 === 0; line(x - (long ? 12 : 6), y, x, y, 1.2, FAINT); } }
+  function sheet(V) {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#f6f3ec"; g.fillRect(0, 0, CW, CH);
+    var r = 11; for (var i = 0; i < 60000; i++) { r = (r * 16807) % 2147483647; var a = r / 2147483647; r = (r * 16807) % 2147483647; var b = r / 2147483647; g.fillStyle = "rgba(90,70,40," + (0.012 + a * 0.03) + ")"; g.fillRect(a * CW, b * CH, 1.2, 1.2); }
+    [[34, 34], [CW - 34, 34], [34, CH - 34], [CW - 34, CH - 34], [CW / 2, 34], [CW / 2, CH - 34], [770, CH / 2], [1530, CH / 2]].forEach(function (p) { cross(p[0], p[1]); });
+    g.strokeStyle = "rgba(38,38,44,.25)"; g.lineWidth = 1.4; g.strokeRect(20, 20, CW - 40, CH - 40);
+    // ---- left column ----
+    T("Street Hooper", 70, 108, "900 62px Archivo, sans-serif"); line(70, 126, 760, 126, 1.5, FAINT);
+    label("CHARACTER", 70, 158); T("Lawrance", 220, 158, "700 22px Caveat, cursive"); label("CONCEPT", 420, 158); T("masked street hooper", 520, 158, "700 22px Caveat, cursive");
+    label("BASE", 70, 190); T("Chennai concrete courts", 220, 190, "700 22px Caveat, cursive"); label("ID", 560, 190); T("HL-01", 600, 190, "700 22px Caveat, cursive");
+    label("[01]  HEAD STUDY", 70, 262); cell(V.h_front, 70, 280, 320, 300); cell(V.h_tq, 410, 280, 320, 300);
+    cap("red full-face mask,", 74, 604); cap("white angular eyes", 74, 632); arrow(300, 600, 340, 590, 360, 520); cap("hood always up", 430, 612); arrow(520, 596, 540, 580, 560, 540);
+    label("[02]  UNIFORM DETAIL", 70, 690); cell(V.jersey, 70, 708, 220, 270); cell(V.shorts, 310, 708, 220, 270); cell(V.arm, 550, 708, 220, 270);
+    cap("jersey, black + lime", 72, 1004, 22); cap("shorts, red + white", 312, 1004, 22); cap("bare arm, wristband", 552, 1004, 22);
+    cap("kit from his own reels:", 74, 1066, 26); cap("black + lime jersey, red + white shorts,", 74, 1096, 26); cap("black leggings under, white sneakers.", 74, 1126, 26);
+    T("MADE BY HOOPLIFE", 70, 1212, "700 13px 'JetBrains Mono', monospace", FAINT);
+    // ---- hero ----
+    ruler(800, 130, 1190, 20); label("HEAD", 806, 168); label("2 HEADS", 806, 656); T("≈ " + V.heads.toFixed(1) + " heads tall", 812, 1205, "700 22px Caveat, cursive");
+    g.drawImage(V.hero, 810, 80, 700, 1100);
+    g.save(); g.translate(1290, 230); g.rotate(-0.17); cap("One court.", 0, 0, 34); cap("One family.", 14, 38, 34); g.restore();
+    // ---- right column ----
+    label("[03]  TURNAROUND", 1560, 100); [["t_front", "front"], ["t_side", "side"], ["t_back", "back"]].forEach(function (t, i) { var x = 1560 + i * 230; cell(V[t[0]], x, 118, 210, 430); cap(t[1], x + 6, 540, 22); });
+    line(2262, 130, 2262, 540, 1.4, FAINT); line(2254, 130, 2270, 130, 1.4, FAINT); line(2254, 540, 2270, 540, 1.4, FAINT);
+    label("[04]  FOOTWEAR DETAIL", 1560, 610); [["f_side", "side view"], ["f_back", "back view"], ["f_tq", "detail"]].forEach(function (t, i) { var x = 1560 + i * 230; cell(V[t[0]], x, 628, 210, 160); cap(t[1], x + 6, 812, 22); });
+    label("[05]  NOTES", 1560, 880); cell(V.note, 2040, 892, 200, 260);
+    ["mask on, hood up, always.", "ball never far from his hand:", "crossover, spin, behind the back.", "captions pop in black labels,", "like his reels.", "home court: Chennai concrete,", "orange hoop posts."].forEach(function (n, i) { cap("· " + n, 1560, 930 + i * 34, 25); });
+  }
+
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { var V0 = build(); window.__V = V0; sheet(V0); document.title = "Street Hooper · SHEET READY"; });
+
+  document.getElementById("dl").addEventListener("click", function () { cvs.toBlob(function (b) { var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "street-hooper-lawrance-sheet.png"; a.click(); }); });
+})();
+</script>
+</body>
+</html>

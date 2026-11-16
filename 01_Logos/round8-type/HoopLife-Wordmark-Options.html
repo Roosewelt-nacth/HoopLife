@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HoopLife Wordmark Options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Graduate&family=Saira+Stencil+One&family=Permanent+Marker&family=Archivo:wght@800;900&family=Archivo+Black&family=JetBrains+Mono:wght@700&display=swap">
+<style>
+  /* Layout: a grid of wordmark tiles on court black, each with its name and a one-line description. Single dark look. */
+  :root { --bg: #0b0b0c; --tile: #141416; --line: #2a2b31; --fg: #f4f4f2; --muted: #9c9ea6; --red: #d7262e; --gold: #d8b36a; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Archivo", system-ui, sans-serif; }
+  .in { max-width: 1240px; margin: 0 auto; padding: 36px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 22px; }
+  .label { font: 700 11px "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  h1 { margin: 4px 0 0; font: 900 clamp(26px, 4vw, 40px) "Archivo", sans-serif; letter-spacing: -.02em; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 820px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .opt { background: var(--tile); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: grid; }
+  .art { height: 260px; display: grid; place-items: center; padding: 18px; position: relative; }
+  .cap { padding: 12px 16px 16px; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+  .cap b { font: 900 18px "Archivo", sans-serif; } .cap b i { font-style: normal; color: var(--red); margin-right: 8px; }
+  .cap span { color: var(--muted); font-size: 14px; }
+  .word { display: flex; align-items: center; justify-content: center; line-height: 1; white-space: nowrap; }
+  .ball { display: inline-block; flex: none; }
+  .sub { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 12px; white-space: nowrap; }
+  .sub svg { flex: none; }
+  .stack { display: grid; justify-items: center; }
+
+  /* A: Athletic Italic */
+  .a .word { font: 400 92px "Anton", Impact, sans-serif; letter-spacing: .01em; transform: skewX(-10deg); color: var(--fg); text-shadow: 4px 4px 0 var(--red); }
+  .a .sub { font: 400 22px "Anton", sans-serif; letter-spacing: .14em; color: var(--fg); transform: skewX(-10deg); }
+  /* B: Collegiate Jersey */
+  .b .word { font: 400 78px "Graduate", serif; color: var(--fg); -webkit-text-stroke: 0; text-shadow: 0 0 0 #000, 3px 3px 0 #0b0b0c, 5px 5px 0 var(--red), 7px 7px 0 #0b0b0c; letter-spacing: .02em; }
+  .b .sub { font: 400 18px "Graduate", serif; color: var(--gold); letter-spacing: .12em; }
+  /* C: Ninja Stencil */
+  .c .word { font: 400 86px "Saira Stencil One", sans-serif; color: var(--fg); letter-spacing: .02em; }
+  .c .sub { font: 400 20px "Saira Stencil One", sans-serif; letter-spacing: .2em; color: var(--red); }
+  /* D: Street Marker */
+  .d .art { background: radial-gradient(120% 100% at 50% 40%, #3a1b16, #1a0d0a); }
+  .d .word { font: 400 84px "Permanent Marker", cursive; color: #ffd166; transform: rotate(-4deg); text-shadow: 3px 3px 0 #0b0b0c, -2px -2px 0 #0b0b0c, 2px -2px 0 #0b0b0c, -2px 2px 0 #0b0b0c, 6px 6px 0 rgba(215,38,46,.9); }
+  .d .sub { font: 400 22px "Permanent Marker", cursive; color: #f4f4f2; transform: rotate(-4deg); letter-spacing: .05em; }
+  /* E: Heavy Custom (our own letters, thick with cut corners) */
+  .e svg.custom { width: 100%; max-width: 520px; height: auto; }
+  .e .sub { font: 900 19px "Archivo", sans-serif; letter-spacing: .3em; color: var(--fg); }
+  /* F: Black Block + red bar */
+  .f .word { font: 400 90px "Archivo Black", sans-serif; letter-spacing: -.04em; color: var(--fg); }
+  .f .bar { margin-top: 12px; background: var(--red); padding: 6px 16px; transform: skewX(-12deg); }
+  .f .bar span { display: inline-flex; gap: 10px; align-items: center; transform: skewX(12deg); font: 900 18px "Archivo", sans-serif; letter-spacing: .2em; color: #fff; }
+</style>
+</head>
+<body>
+<div class="in">
+  <div><div class="label">HoopLife · Wordmark lettering · Options for approval</div><h1>Pick the HOOPLIFE lettering</h1></div>
+  <div class="grid" id="grid">
+    <div class="opt a"><div class="art"><div class="stack"><div class="word">HO<span class="ball" data-ball="76"></span>PLIFE</div><div class="sub">ONE COURT. <span data-pulse="#d7262e"></span> ONE FAMILY.</div></div></div>
+      <div class="cap"><b><i>A</i>Athletic Italic</b><span>Tall condensed sports lettering, slanted for speed, with a red drop shadow. Fast, game-day energy.</span></div></div>
+    <div class="opt b"><div class="art"><div class="stack"><div class="word">HO<span class="ball" data-ball="66"></span>PLIFE</div><div class="sub">ONE COURT · ONE FAMILY</div></div></div>
+      <div class="cap"><b><i>B</i>Collegiate Jersey</b><span>Classic varsity letters with a layered red and black outline, like stitched jersey numbers. Team pride.</span></div></div>
+    <div class="opt c"><div class="art"><div class="stack"><div class="word">HO<span class="ball" data-ball="70"></span>PLIFE</div><div class="sub">ONE COURT <span data-pulse="#d7262e"></span> ONE FAMILY</div></div></div>
+      <div class="cap"><b><i>C</i>Ninja Stencil</b><span>Letters with sharp blade cuts through them, like a ninja slash. The most "ninja" option, and it sprays well on walls.</span></div></div>
+    <div class="opt d"><div class="art"><div class="stack"><div class="word">HO<span class="ball" data-ball="70"></span>PLIFE</div><div class="sub">One Court. One Family.</div></div></div>
+      <div class="cap"><b><i>D</i>Street Marker</b><span>Hand-painted graffiti lettering in gold with a black outline. Raw street-court energy, made for tees and walls.</span></div></div>
+    <div class="opt e"><div class="art"><div class="stack"><svg class="custom" id="customWord" viewBox="0 0 760 150" aria-label="HOOPLIFE in heavy custom letters"></svg><div class="sub">ONE COURT <span data-pulse="#d7262e"></span> ONE FAMILY</div></div></div>
+      <div class="cap"><b><i>E</i>Heavy Custom</b><span>Our own HOOPLIFE letters, made bold with angled cut corners. Fully original, so nobody else can have it. Best for trademarking.</span></div></div>
+    <div class="opt f"><div class="art"><div class="stack"><div class="word">HO<span class="ball" data-ball="74"></span>PLIFE</div><div class="bar"><span>ONE COURT <span data-pulse="#ffffff"></span> ONE FAMILY</span></div></div></div>
+      <div class="cap"><b><i>F</i>Black Block + Red Bar</b><span>Ultra-heavy tight block letters over a slanted red banner. Loud and premium, like a sneaker brand.</span></div></div>
+  </div>
+</div>
+<script>
+  // the B1 ball (the second O) and the red heartbeat divider
+  function b1(size) { return '<svg width="' + size + '" height="' + size + '" viewBox="-6 -6 212 212" aria-hidden="true" style="margin:0 .04em;vertical-align:middle"><g fill="none" stroke="#f4f4f2" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="88"/><path d="M42,40 C66,76 66,124 42,160 M158,40 C134,76 134,124 158,160 M12,100 H56 M144,100 H188 M100,12 V58 M100,142 V188"/><polyline stroke="#d7262e" points="56,100 80,100 90,70 100,130 110,100 144,100"/></g></svg>'; }
+  document.querySelectorAll("[data-ball]").forEach(function (el) { el.outerHTML = b1(+el.getAttribute("data-ball")); });
+  document.querySelectorAll("[data-pulse]").forEach(function (el) { el.outerHTML = '<svg width="46" height="18" viewBox="0 0 46 18" aria-hidden="true"><polyline points="1,9 14,9 18,2 24,16 28,9 45,9" fill="none" stroke="' + el.getAttribute("data-pulse") + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'; });
+  // E: heavy custom letters with 45-degree cut corners, the B1 ball as the second O
+  (function () {
+    var s = 100, w = 26, cut = 12, x = 0, out = "", ink = "#f4f4f2";
+    function poly(pts) { out += '<polygon fill="' + ink + '" points="' + pts.map(function (p) { return p[0] + "," + p[1]; }).join(" ") + '"/>'; }
+    function rect(x0, y0, ww, hh, c) { c = c || 0; poly([[x0 + c, y0], [x0 + ww, y0], [x0 + ww, y0 + hh - c], [x0 + ww - c, y0 + hh], [x0, y0 + hh], [x0, y0 + c]]); }
+    function H(x0) { rect(x0, 0, w, s, cut); rect(x0 + 52, 0, w, s, cut); rect(x0 + w, 38, 52 - w, 24); return 78; }
+    function O(x0) { out += '<path fill="' + ink + '" fill-rule="evenodd" d="M' + (x0 + cut + 4) + ',0 H' + (x0 + 86 - cut - 4) + ' L' + (x0 + 86) + ',' + (cut + 4) + ' V' + (s - cut - 4) + ' L' + (x0 + 86 - cut - 4) + ',' + s + ' H' + (x0 + cut + 4) + ' L' + x0 + ',' + (s - cut - 4) + ' V' + (cut + 4) + ' Z M' + (x0 + w) + ',' + w + ' V' + (s - w) + ' H' + (x0 + 86 - w) + ' V' + w + ' Z"/>'; return 86; }
+    function P(x0) { rect(x0, 0, w, s, cut); out += '<path fill="' + ink + '" fill-rule="evenodd" d="M' + (x0 + w) + ',0 H' + (x0 + 70) + ' L' + (x0 + 82) + ',12 V48 L' + (x0 + 70) + ',60 H' + (x0 + w) + ' Z M' + (x0 + w) + ',' + (w - 4) + ' V' + (60 - w + 4) + ' H' + (x0 + 58) + ' V' + (w - 4) + ' Z"/>'; return 82; }
+    function L(x0) { rect(x0, 0, w, s, cut); rect(x0 + w, s - w, 46, w); return 72; }
+    function I(x0) { rect(x0, 0, w, s, cut); return w; }
+    function F(x0) { rect(x0, 0, w, s, cut); rect(x0 + w, 0, 46, w); rect(x0 + w, 38, 34, 24); return 72; }
+    function E(x0) { F(x0); rect(x0 + w, s - w, 46, w); return 72; }
+    var gap = 14; x = 10;
+    x += H(x) + gap; x += O(x) + gap;
+    out += '<g transform="translate(' + (x - 4) + ',-3) scale(0.53)"><g fill="none" stroke="#f4f4f2" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="100" r="86"/><path d="M42,40 C66,76 66,124 42,160 M158,40 C134,76 134,124 158,160 M14,100 H56 M144,100 H186 M100,14 V58 M100,142 V186"/><polyline stroke="#d7262e" points="56,100 80,100 90,70 100,130 110,100 144,100"/></g></g>'; x += 104 + gap;
+    x += P(x) + gap; x += L(x) + gap; x += I(x) + gap; x += F(x) + gap; x += E(x);
+    var svg = document.getElementById("customWord"); svg.setAttribute("viewBox", "0 -10 " + (x + 14) + " 122"); svg.innerHTML = out;
+  })();
+</script>
+</body>
+</html>

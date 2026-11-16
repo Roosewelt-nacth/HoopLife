@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HoopLife 3D Reveal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Caveat:wght@700&family=IBM+Plex+Mono:wght@500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+  :root { --bg:#0b0b0c; --line:#2a2b30; --fg:#f3f1ec; --muted:#9c9ea6; --red:#D7262E; --body:"Archivo",system-ui,sans-serif; --mono:"JetBrains Mono",Consolas,monospace; color-scheme:dark; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); }
+  .in { max-width:1180px; margin:0 auto; padding-left:max(16px,env(safe-area-inset-left,0px)); padding-right:max(16px,env(safe-area-inset-right,0px)); }
+  header .in { padding-block:22px 12px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:8px 20px; }
+  .label { font:700 11px var(--mono); letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  h1 { margin:4px 0 0; font-size:clamp(26px,4vw,40px); font-weight:900; letter-spacing:-.02em; }
+  .stage { position:relative; height:min(78vh,760px); min-height:420px; border-block:1px solid var(--line); overflow:hidden; background:#000; }
+  .stage canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
+  .fade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; }
+  .bar .in { padding-block:16px 8px; display:flex; flex-wrap:wrap; gap:12px 28px; align-items:center; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; }
+  .pills button { font:600 13px var(--body); color:var(--fg); background:transparent; border:1px solid var(--line); border-radius:999px; padding:8px 15px; cursor:pointer; }
+  .pills button[aria-pressed="true"] { border-color:var(--red); background:rgba(215,38,46,.16); }
+  .pills button:focus-visible { outline:2px solid var(--red); outline-offset:2px; }
+  .note { color:var(--muted); font-size:14px; max-width:760px; padding:6px 0 40px; line-height:1.5; }
+  body.shot header,body.shot .bar,body.shot .note { display:none; }
+  body.shot .stage { height:100vh; border:0; }
+</style>
+</head>
+<body>
+<header><div class="in"><div><div class="label">HoopLife · Logo reveal · 3D</div><h1>The Play, in 3D</h1></div><div class="label" id="clock">0.0 s / 10 s</div></div></header>
+<section class="stage" id="stage" aria-label="3D HoopLife logo reveal"><div class="fade" id="fade"></div></section>
+<section class="bar"><div class="in">
+  <div class="pills" id="styles" role="group" aria-label="Style">
+
+    <button data-style="blue" aria-pressed="true">Blueprint</button>
+  </div>
+  <div class="pills"><button id="replay">↺ Replay</button></div>
+</div></section>
+<div class="in"><p class="note" id="note"></p></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+/*FIGURE*/
+
+  // =====================================================================
+  //  3D LOGO REVEAL. The approved Funko ninja and B1 ball above are reused as they are.
+  //  Method borrowed from huashu-art-motion: shot list first, one style per film,
+  //  camera moves as punctuation, everything driven by one deterministic time value.
+  //  Shot list (10 s loop)
+  //   0.0-2.6  bird's-eye: the play draws itself on the court (pass, cut, dribble, rings)
+  //   2.4-4.3  the ninja rises out of the floor into ring 1 and passes the ball into ring 2
+  //   4.2-6.2  HOOPLIFE grows out of the floor, letter by letter; the ninja dribbles
+  //   6.2-8.4  jump shot to the hoop, swish, +2
+  //   8.4-10   pull back to the lockup, tagline written on the court
+  // =====================================================================
+  controls.enabled = false; floor.visible = false; base.visible = false;
+  var DUR = 10, STYLE = ["chalk", "blue"].indexOf(Q.s) >= 0 ? Q.s : "blue";
+  renderer.clippingPlanes = [new THREE.Plane(new V3(0, 1, 0), 0.012)];     // everything is cut at the floor, so things can rise out of it
+  function rng(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function lerp(a, b, k) { return a + (b - a) * k; }
+  function backOut(x) { x = Math.max(0, Math.min(1, x)); var c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
+
+  var CFG = {
+    chalk: { name: "chalk", bg: "#050606", bgMid: "#0c100e", bgTop: "#1b231f", floor: "#1d2722", side: 0x131916, ink: "#efeee8", acc: "#ef4a51", gold: "#e0bd62", font: "700 88px Caveat, cursive", exp: 0.85, key: 0xfff0dc, keyI: 1.25, rough: 0.92,
+             letter: { color: 0xefeee8, rough: 1, clear: 0, emis: 0x161614 }, note: "A · Court chalk. The play is chalked on a green court slab, then the letters rise out of it as chalk. Camera starts bird's-eye and swoops down to the ninja." },
+    blue:  { name: "blue", bg: "#04101f", bgMid: "#0b2140", bgTop: "#1d4f82", floor: "#1b4a7c", side: 0x0d2a4c, ink: "#e3eefb", acc: "#ff6b70", gold: "#ffd98a", font: "600 62px 'IBM Plex Mono', monospace", exp: 0.85, key: 0xdbe9ff, keyI: 1.2, rough: 0.8,
+             letter: { color: 0xffffff, rough: 0.45, clear: 0.3, emis: 0x2b5b9c }, note: "B · Blueprint. The same play as a technical drawing: grid, mono labels, letters like a model built from the plan. A high, angled camera looks down on it." }
+  };
+  var C = CFG[STYLE];
+
+  // ---------- layout ----------
+  var GS = 0.02, RAD = 0.11, GAPX = 0.45, CAP = 100 * GS;
+  var GL = {
+    H: { w: 52, s: [[[0, 0], [0, 100]], [[52, 0], [52, 100]], [[0, 50], [52, 50]]] },
+    P: { w: 59, s: [[[0, 0], [0, 100]], (function () { var a = [[0, 100], [34, 100]]; for (var d = 90; d >= -90; d -= 15) a.push([34 + 25 * Math.cos(d * Math.PI / 180), 75 + 25 * Math.sin(d * Math.PI / 180)]); a.push([0, 50]); return a; })()] },
+    L: { w: 44, s: [[[0, 100], [0, 0], [44, 0]]] },
+    I: { w: 0, s: [[[0, 0], [0, 100]]] },
+    F: { w: 46, s: [[[0, 0], [0, 100], [46, 100]], [[0, 52], [38, 52]]] },
+    E: { w: 46, s: [[[46, 100], [0, 100], [0, 0], [46, 0]], [[0, 52], [38, 52]]] }
+  };
+  var ORDER = ["H", "N", "B", "P", "L", "I", "F", "E"], WID = { H: 52 * GS, N: 1.7, B: 1.75, P: 59 * GS, L: 44 * GS, I: 0, F: 46 * GS, E: 46 * GS }, XS = {}, cx = -6.0;
+  ORDER.forEach(function (k) { XS[k] = cx; cx += WID[k] + GAPX; });
+  var NX = XS.N + WID.N / 2, BX = XS.B + WID.B / 2, NS = 1.5, HB = 0.78;      // ninja slot, ball slot, ninja scale, hero-ball radius
+  var RIM = new V3(7.9, 3.75, -3.2), RIMR = 0.42;        // the hoop stands at the end of the word: a half-court heave over the letters
+
+  // ---------- the court slab (a diorama: the toy stands on a board) ----------
+  var FW = 2600, FH = 1400, PXU = 100;
+  function px(x, z) { return [(x + 13) * PXU, (z + 7) * PXU]; }
+  var fc = document.createElement("canvas"); fc.width = FW; fc.height = FH; var fx = fc.getContext("2d");
+  var baseCv = document.createElement("canvas"); baseCv.width = FW; baseCv.height = FH;
+  var doneCv = document.createElement("canvas"); doneCv.width = FW; doneCv.height = FH;
+  var ftex = new THREE.CanvasTexture(fc); ftex.encoding = THREE.sRGBEncoding; ftex.anisotropy = 8;
+  var topMat = new THREE.MeshStandardMaterial({ map: ftex, roughness: 0.9, metalness: 0 }), sideMat = new THREE.MeshStandardMaterial({ color: C.side, roughness: 0.8 });
+  var slab = new THREE.Mesh(new THREE.BoxGeometry(26, 0.5, 14), [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]); slab.position.y = -0.25; slab.receiveShadow = true; scene.add(slab);
+
+  // ---------- letters: monoline rods, one group per letter ----------
+  var LM = new THREE.MeshPhysicalMaterial({ color: 0xffffff }), nz = document.createElement("canvas"); nz.width = nz.height = 256; (function () { var g = nz.getContext("2d"), r = rng(5); g.fillStyle = "#808080"; g.fillRect(0, 0, 256, 256); for (var i = 0; i < 9000; i++) { g.fillStyle = "rgba(" + (r() > 0.5 ? "255,255,255" : "0,0,0") + "," + r() * 0.35 + ")"; g.fillRect(r() * 256, r() * 256, 1 + r() * 2.5, 1 + r() * 2.5); } })();
+  var nzTex = new THREE.CanvasTexture(nz); nzTex.wrapS = nzTex.wrapT = THREE.RepeatWrapping; nzTex.repeat.set(3, 3);
+  function rod(a, b, parent) {
+    var d = new V3().subVectors(b, a), L = d.length(), m = new THREE.Mesh(new THREE.CylinderGeometry(RAD, RAD, L, 18, 1, true), LM);
+    m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize()); m.castShadow = true; parent.add(m);
+  }
+  var capGeo = new THREE.SphereGeometry(RAD, 18, 12), LET = {};
+  ORDER.forEach(function (k) {
+    if (!GL[k]) return;
+    var g = new THREE.Group(); g.position.set(XS[k], 0, 0); scene.add(g); LET[k] = g;
+    GL[k].s.forEach(function (pl) {
+      var pts = pl.map(function (p) { return new V3(p[0] * GS, p[1] * GS + RAD, 0); });
+      pts.forEach(function (p) { var s = new THREE.Mesh(capGeo, LM); s.position.copy(p); s.castShadow = true; g.add(s); });
+      for (var i = 1; i < pts.length; i++) rod(pts[i - 1], pts[i], g);
+    });
+  });
+
+  // ---------- hoop ----------
+  var hoop = new THREE.Group(); scene.add(hoop);
+  var steel = new THREE.MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.4, metalness: 0.6 }), rimMat = new THREE.MeshStandardMaterial({ color: 0xd9531e, roughness: 0.35, metalness: 0.5, emissive: 0x000000 });
+  var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.3, 16), steel); pole.position.set(RIM.x, 2.15, RIM.z - 2.3); pole.castShadow = true; hoop.add(pole);
+  var arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1.7), steel); arm.position.set(RIM.x, 4.1, RIM.z - 1.5); hoop.add(arm);
+  var bb = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.2, 0.08), new THREE.MeshStandardMaterial({ color: 0xf4f4f2, roughness: 0.25, transparent: true, opacity: 0.9 })); bb.position.set(RIM.x, RIM.y + 0.4, RIM.z - RIMR - 0.16); bb.castShadow = true; hoop.add(bb);
+  var sq = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.46, 0.09), new THREE.MeshBasicMaterial({ color: 0xD7262E })); sq.position.set(RIM.x, RIM.y + 0.2, RIM.z - RIMR - 0.1); hoop.add(sq);
+  var rim = new THREE.Mesh(new THREE.TorusGeometry(RIMR, 0.035, 12, 40), rimMat); rim.rotation.x = Math.PI / 2; rim.position.copy(RIM); rim.castShadow = true; hoop.add(rim);
+  var net = new THREE.Group(); net.position.copy(RIM); hoop.add(net);
+  for (var ni = 0; ni < 12; ni++) { var na = ni / 12 * Math.PI * 2, nl = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.62, 5), new THREE.MeshBasicMaterial({ color: 0xf4f4f2 })); nl.position.set(Math.cos(na) * RIMR * 0.82, -0.3, Math.sin(na) * RIMR * 0.82); nl.rotation.z = Math.cos(na) * 0.2; nl.rotation.x = -Math.sin(na) * 0.2; net.add(nl); }
+
+  // ---------- extra ball (the one that is dribbled and shot) and hero ball ----------
+  var ball2 = new THREE.Mesh(ball.geometry, ball.material); ball2.castShadow = true; fig.add(ball2);
+  ball.castShadow = true;
+  var plus = (function () { var c = document.createElement("canvas"); c.width = c.height = 256; var t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false })); sp.scale.set(2.8, 2.8, 1); sp.renderOrder = 9; scene.add(sp); sp.userData.c = c; sp.userData.t = t; return sp; })();
+
+  // ---------- the play: strokes on the floor (world x,z) ----------
+  var STR = [], LBL = [];
+  function bez(p0, c, p1, n) { var o = []; for (var i = 0; i <= n; i++) { var t = i / n, u = 1 - t; o.push([u * u * p0[0] + 2 * u * t * c[0] + t * t * p1[0], u * u * p0[1] + 2 * u * t * c[1] + t * t * p1[1]]); } return o; }
+  function circ(x, z, r, a0) { var o = []; for (var i = 0; i <= 56; i++) { var a = a0 + i / 56 * Math.PI * 2; o.push([x + r * Math.cos(a), z + r * Math.sin(a)]); } return o; }
+  function zig(pts0, a) { var out = [pts0[0]]; for (var i = 1; i < pts0.length - 1; i++) out.push([pts0[i][0], pts0[i][1] + (i % 2 ? a : -a)]); out.push(pts0[pts0.length - 1]); return out; }
+  var zl = []; for (var zi = 0; zi <= 14; zi++) zl.push([lerp(NX + 1.3, 5.6, zi / 14), 3.1]);
+  STR.push({ id: "r1", pts: circ(NX, 0, 0.95, 2.2), t0: 0.05, t1: 0.8, col: "ink", w: 9 });
+  STR.push({ id: "r2", pts: circ(BX, 0, 1.05, 2.2), t0: 0.3, t1: 1.0, col: "ink", w: 9 });
+  STR.push({ id: "pass", pts: bez([NX + 0.8, 1.0], [(NX + BX) / 2, 2.9], [BX - 0.85, 0.9], 30), t0: 0.9, t1: 1.7, col: "ink", w: 8, dash: true, head: true });
+  STR.push({ id: "cut", pts: bez([BX + 0.8, -0.9], [RIM.x - 3.0, -5.8], [RIM.x - 0.9, RIM.z + 0.6], 60), t0: 1.6, t1: 3.2, col: "gold", w: 9, head: true });
+  STR.push({ id: "drib", pts: [[NX + 0.3, 1.1]].concat(bez([NX + 0.5, 1.4], [NX + 0.7, 3.0], [NX + 1.3, 3.1], 6), zig(zl, 0.3).slice(1)), t0: 3.0, t1: 4.5, col: "acc", w: 9, head: true });
+  [[-1.8, -2.2], [3.4, -1.6], [-7.2, 4.4]].forEach(function (p, i) { STR.push({ id: "x" + i, pts: [[p[0] - 0.28, p[1] - 0.28], [p[0] + 0.28, p[1] + 0.28]], t0: 2.0 + i * 0.2, t1: 2.2 + i * 0.2, col: "ink", w: 9 }); STR.push({ id: "x" + i + "b", pts: [[p[0] - 0.28, p[1] + 0.28], [p[0] + 0.28, p[1] - 0.28]], t0: 2.15 + i * 0.2, t1: 2.35 + i * 0.2, col: "ink", w: 9 }); });
+  LBL.push({ s: "passion", x: (NX + BX) / 2, z: 2.45, t0: 1.8 }, { s: "purpose", x: -2.2, z: -4.6, t0: 3.1 }, { s: "content", x: 2.6, z: 2.15, t0: 4.2 });
+  var TAG = { s: "ONE COURT. ONE FAMILY.", x: -0.5, z: 4.55, t0: 8.0, t1: 9.3 };
+
+  // ---------- floor painter: bakes the dabs of each stroke for the current style ----------
+  var spr = {};
+  function sprite(col) { if (spr[col]) return spr[col]; var c = document.createElement("canvas"); c.width = c.height = 64; var g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (spr[col] = c); }
+  function bake(s, n) {
+    var r = rng(101 + n * 17), P = s.pts.map(function (p) { return px(p[0], p[1]); }), cum = [0], i, d;
+    for (i = 1; i < P.length; i++) cum.push(cum[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    var total = cum[cum.length - 1], step = STYLE === "chalk" ? 1.6 : 1.3, dabs = [], w = s.w * (STYLE === "ink" ? 1.25 : 1);
+    function at(dd) { var j = 1; while (j < cum.length - 1 && cum[j] < dd) j++; var k = (dd - cum[j - 1]) / Math.max(1e-6, cum[j] - cum[j - 1]); return [lerp(P[j - 1][0], P[j][0], k), lerp(P[j - 1][1], P[j][1], k)]; }
+    function dab(x, y, q, form) {
+      if (STYLE === "chalk") { for (var j = 0; j < 7; j++) dabs.push([x + (r() - 0.5) * w, y + (r() - 0.5) * w, 1 + r() * 1.9, 0.25 + r() * 0.65, 0]); }
+      else if (STYLE === "blue") { dabs.push([x, y, w * 0.2, 0.95, 2]); }
+      else if (STYLE === "ink") { var prof = Math.min(1, q * 9) * (1 - 0.72 * Math.max(0, (q - 0.8) / 0.2)) * (0.86 + 0.14 * r()), dry = Math.max(0, q - 0.55); if (form === "head" || r() > dry * 1.2) { dabs.push([x, y, w * 1.05 * prof, 0.05, 1]); dabs.push([x, y, w * 0.55 * prof * (0.9 + 0.2 * r()), 0.8, 2]); } }
+      else { dabs.push([x + (r() - 0.5) * w * 0.4, y + (r() - 0.5) * w * 0.4, w * (1.5 + r() * 1.2), 0.1, 3]); dabs.push([x, y, w * 0.5, 0.85, 2]); if (r() < 0.25) { var a = r() * 6.28, rr = w * (1 + r() * 1.6); dabs.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr, 1 + r() * 2, 0.5, 2]); } }
+    }
+    for (d = 0; d <= total; d += step) { if (s.dash && (d % 48) > 28) continue; var p = at(d); dab(p[0], p[1], d / total, "line"); }
+    if (s.head) {                                          // arrowhead: two short strokes back from the tip
+      var e = P[P.length - 1], b = P[Math.max(0, P.length - 3)], ang = Math.atan2(e[1] - b[1], e[0] - b[0]);
+      [-0.5, 0.5].forEach(function (da) { for (var h = 0; h <= 30; h += step) dab(e[0] - Math.cos(ang + da) * h, e[1] - Math.sin(ang + da) * h, 0.3, "head"); });
+    }
+    if (STYLE === "spray") { var e2 = P[P.length - 1]; for (var q = 0; q < 3; q++) { var dx = e2[0] + (r() - 0.5) * 30, ln = 20 + r() * 60; for (var y = 0; y < ln; y += 3) dabs.push([dx, e2[1] + y, 2.4 - y / ln * 0.8, 0.85, 2]); } }
+    return dabs;
+  }
+  function drawDab(g, D, col) {
+    var k = D[4];
+    if (k === 0) { g.globalAlpha = D[3]; g.fillRect(D[0], D[1], D[2], D[2]); }
+    else if (k === 3) { g.globalAlpha = D[3]; g.drawImage(sprite(col), D[0] - D[2], D[1] - D[2], D[2] * 2, D[2] * 2); }
+    else { g.globalAlpha = D[3]; g.beginPath(); g.arc(D[0], D[1], Math.max(0.3, D[2]), 0, 6.283); g.fill(); }
+  }
+  function paintStroke(g, s, f) {
+    var n = Math.floor(s.dabs.length * f), col = C[s.col];
+    g.fillStyle = col; for (var i = 0; i < n; i++) drawDab(g, s.dabs[i], col); g.globalAlpha = 1;
+  }
+  function paintBase() {
+    var g = baseCv.getContext("2d"), r = rng(3), i; g.globalAlpha = 1; g.fillStyle = C.floor; g.fillRect(0, 0, FW, FH);
+    if (STYLE === "chalk") {
+      for (i = 0; i < 26000; i++) { g.fillStyle = "rgba(" + (r() > 0.45 ? "255,255,255" : "0,0,0") + "," + r() * 0.035 + ")"; g.fillRect(r() * FW, r() * FH, 2 + r() * 3, 2 + r() * 3); }
+      g.filter = "blur(26px)"; for (i = 0; i < 14; i++) { g.fillStyle = "rgba(255,255,255," + (0.012 + r() * 0.02) + ")"; g.beginPath(); g.ellipse(r() * FW, r() * FH, 120 + r() * 260, 40 + r() * 100, r() * 3, 0, 6.283); g.fill(); } g.filter = "none";
+    } else if (STYLE === "ink") {
+      for (i = 0; i < 5200; i++) { g.strokeStyle = r() > 0.5 ? "rgba(120,92,52," + (0.05 + r() * 0.12) + ")" : "rgba(255,255,255," + (0.12 + r() * 0.2) + ")"; g.lineWidth = 0.6 + r(); g.beginPath(); var x = r() * FW, y = r() * FH, a = r() * 6.28, l = 8 + r() * 30; g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * l * 0.6 + r() * 6, y + Math.sin(a) * l * 0.6, x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+      g.filter = "blur(34px)"; g.fillStyle = "rgba(80,76,70,.13)"; for (i = 0; i < 6; i++) { g.beginPath(); g.ellipse(200 + i * 440 + r() * 100, 150 + r() * 70, 260 + r() * 120, 60 + r() * 40, 0, 0, 6.283); g.fill(); } g.filter = "none";
+      var vg = g.createRadialGradient(FW / 2, FH / 2, FH * 0.35, FW / 2, FH / 2, FW * 0.62); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(90,70,40,.28)"); g.fillStyle = vg; g.fillRect(0, 0, FW, FH);
+    } else if (STYLE === "blue") {
+      var bgr2 = g.createRadialGradient(FW * 0.45, FH * 0.4, 100, FW / 2, FH / 2, FW * 0.7); bgr2.addColorStop(0, "#245c95"); bgr2.addColorStop(1, "#123a66"); g.fillStyle = bgr2; g.fillRect(0, 0, FW, FH);
+      g.lineWidth = 1; g.strokeStyle = "rgba(227,238,251,.1)"; g.beginPath(); for (i = 0; i <= FW; i += 20) { g.moveTo(i, 0); g.lineTo(i, FH); } for (i = 0; i <= FH; i += 20) { g.moveTo(0, i); g.lineTo(FW, i); } g.stroke();
+      g.lineWidth = 1.6; g.strokeStyle = "rgba(227,238,251,.24)"; g.beginPath(); for (i = 0; i <= FW; i += 100) { g.moveTo(i, 0); g.lineTo(i, FH); } for (i = 0; i <= FH; i += 100) { g.moveTo(0, i); g.lineTo(FW, i); } g.stroke();
+      g.fillStyle = "rgba(227,238,251,.5)"; g.font = "600 18px 'IBM Plex Mono', monospace"; g.textAlign = "left"; for (i = 0; i <= 24; i += 2) g.fillText(String(i), i * 100 + 6, 22); for (i = 2; i <= 12; i += 2) g.fillText(String(i), 6, i * 100 - 6);
+      g.strokeStyle = "rgba(227,238,251,.5)"; g.lineWidth = 3; g.strokeRect(16, 16, FW - 32, FH - 32);
+      g.fillStyle = "rgba(227,238,251,.55)"; g.fillText("HOOPLIFE · PLAY 01 · SCALE 1:100 · REV A", FW - 520, FH - 30);
+    } else {
+      for (i = 0; i < 40000; i++) { g.fillStyle = "rgba(" + (r() > 0.5 ? "255,255,255" : "0,0,0") + "," + r() * 0.05 + ")"; g.fillRect(r() * FW, r() * FH, 2 + r() * 3, 2 + r() * 3); }
+      g.filter = "blur(18px)"; for (i = 0; i < 22; i++) { g.fillStyle = "rgba(0,0,0," + (0.08 + r() * 0.1) + ")"; g.beginPath(); g.ellipse(r() * FW, r() * FH, 60 + r() * 220, 30 + r() * 80, r() * 3, 0, 6.283); g.fill(); } g.filter = "none";
+      g.strokeStyle = "rgba(0,0,0,.45)"; g.lineWidth = 1.6; for (i = 0; i < 16; i++) { var cx2 = r() * FW, cy2 = r() * FH; g.beginPath(); g.moveTo(cx2, cy2); for (var j = 0; j < 22; j++) { cx2 += (r() - 0.35) * 40; cy2 += (r() - 0.5) * 40; g.lineTo(cx2, cy2); } g.stroke(); }
+    }
+    // faint half-court guides at the hoop end
+    g.strokeStyle = C.ink; g.globalAlpha = STYLE === "ink" ? 0.16 : 0.2; g.lineWidth = 5; g.lineCap = "round"; g.beginPath();
+    var a0 = px(RIM.x - 2.4, -6.9), a1 = px(RIM.x + 2.4, -1.9); g.rect(a0[0], a0[1], a1[0] - a0[0], a1[1] - a0[1]);
+    var fcx = px(RIM.x, -1.9); g.moveTo(fcx[0] - 180, fcx[1]); g.arc(fcx[0], fcx[1], 180, Math.PI, 0, true);
+    var hb = px(RIM.x, RIM.z); g.moveTo(hb[0] - 6.8 * PXU, 0); g.lineTo(hb[0] - 6.8 * PXU, hb[1] + 3); g.arc(hb[0], hb[1] + 3, 6.8 * PXU, Math.PI, 0, true); g.lineTo(hb[0] + 6.8 * PXU, 0); g.stroke(); g.globalAlpha = 1;
+  }
+  var doneKey = null, lastT = -1;
+  function paintFloor(t) {
+    var g = fx, done = [], i, s;
+    for (i = 0; i < STR.length; i++) if (t >= STR[i].t1) done.push(i);
+    var key = done.join(",");
+    if (key !== doneKey) { var dg = doneCv.getContext("2d"); dg.globalAlpha = 1; dg.drawImage(baseCv, 0, 0); done.forEach(function (j) { paintStroke(dg, STR[j], 1); }); doneKey = key; }
+    g.globalAlpha = 1; g.drawImage(doneCv, 0, 0);
+    for (i = 0; i < STR.length; i++) { s = STR[i]; if (t > s.t0 && t < s.t1) paintStroke(g, s, (t - s.t0) / (s.t1 - s.t0)); }
+    g.font = C.font; g.textAlign = "center"; g.fillStyle = C.ink;
+    LBL.forEach(function (l) { var a = Math.min(1, Math.max(0, (t - l.t0) / 0.5)); if (a <= 0) return; var p = px(l.x, l.z); g.globalAlpha = a * 0.95 * (1 - Math.min(1, Math.max(0, (t - 7.4) / 0.6))); g.fillText(l.s, p[0], p[1]); });
+    var vl = Math.min(1, Math.max(0, (t - 7.9) / 0.9)) * 0.72; if (vl > 0) { g.globalAlpha = vl; g.fillStyle = "#1b4a7c"; g.fillRect(0, 0, FW, FH); g.globalAlpha = 1; }
+    var ta = Math.min(1, Math.max(0, (t - TAG.t0) / (TAG.t1 - TAG.t0)));
+    if (ta > 0) { g.save(); var tp = px(TAG.x, TAG.z); g.font = C.font.replace(/\d+px/, STYLE === "blue" ? "66px" : "78px"); g.globalAlpha = 1; var wTot = g.measureText(TAG.s).width; g.beginPath(); g.rect(tp[0] - wTot / 2 - 20, tp[1] - 130, (wTot + 40) * ta, 200); g.clip(); g.fillStyle = C.gold; g.fillText(TAG.s, tp[0], tp[1]); g.restore(); }
+    if (STYLE === "ink" && t > 9.0) {                       // vermilion seal, stamped
+      var sk = Math.min(1, (t - 9.0) / 0.12), sp = px(10.6, 5.2), ss = 110 * (1.5 - 0.5 * sk); g.save(); g.globalAlpha = sk; g.translate(sp[0], sp[1]); g.rotate(-0.06); g.fillStyle = "#c4281e"; g.fillRect(-ss / 2, -ss / 2, ss, ss);
+      g.strokeStyle = "#e7dcc3"; g.lineWidth = ss * 0.06; g.beginPath(); g.arc(0, 0, ss * 0.32, 0, 6.283); g.moveTo(-ss * 0.32, 0); g.lineTo(-ss * 0.12, 0); g.lineTo(-ss * 0.05, -ss * 0.2); g.lineTo(ss * 0.05, ss * 0.2); g.lineTo(ss * 0.12, 0); g.lineTo(ss * 0.32, 0); g.stroke(); g.restore();
+    }
+    g.globalAlpha = 1; ftex.needsUpdate = true;
+  }
+
+  // ---------- style switch ----------
+  function applyStyle() {
+    C = CFG[STYLE];
+    var bgc = document.createElement("canvas"); bgc.width = 8; bgc.height = 256; var bg2 = bgc.getContext("2d"), bgr = bg2.createLinearGradient(0, 0, 0, 256); bgr.addColorStop(0, C.bgTop); bgr.addColorStop(0.55, C.bgMid); bgr.addColorStop(1, C.bg); bg2.fillStyle = bgr; bg2.fillRect(0, 0, 8, 256);
+    var bgt = new THREE.CanvasTexture(bgc); bgt.encoding = THREE.sRGBEncoding; scene.background = bgt; scene.fog = new THREE.Fog(new THREE.Color(C.bgMid), 40, 90);
+    topMat.envMapIntensity = 0.22; sideMat.envMapIntensity = 0.3; LM.envMapIntensity = STYLE === "spray" ? 0.3 : 0.55;
+    renderer.toneMappingExposure = C.exp; key.color.setHex(C.key); key.intensity = C.keyI;
+    key.position.set(3, 13, 10); key.shadow.mapSize.set(4096, 4096); key.shadow.bias = -0.0004; Object.assign(key.shadow.camera, { left: -16, right: 16, top: 9, bottom: -9, near: 2, far: 45 }); key.shadow.camera.updateProjectionMatrix(); key.shadow.radius = 4; rimL.intensity = 0.55; rimR.intensity = 0.4;
+    sideMat.color.setHex(C.side); topMat.roughness = C.rough;
+    LM.color.setHex(C.letter.color); LM.roughness = C.letter.rough; LM.clearcoat = C.letter.clear; LM.clearcoatRoughness = 0.25; LM.emissive.setHex(C.letter.emis); LM.bumpMap = STYLE === "chalk" ? nzTex : null; LM.bumpScale = 0.9; LM.needsUpdate = true;
+    STR.forEach(function (s, i) { s.dabs = bake(s, i); });
+    paintBase(); doneKey = null; lastT = -1;
+    var pc = plus.userData.c.getContext("2d"); pc.clearRect(0, 0, 256, 256); pc.font = C.font.replace(/\d+px/, "170px"); pc.textAlign = "center"; pc.fillStyle = C.acc; pc.strokeStyle = C.ink; pc.lineWidth = 6; pc.strokeText("+2", 128, 180); pc.fillText("+2", 128, 180); plus.userData.t.needsUpdate = true;
+    document.getElementById("note").textContent = C.note;
+    document.querySelectorAll("#styles button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.style === STYLE)); });
+  }
+
+  // ---------- camera rigs: one composition per direction ----------
+  var CAMS = {
+    chalk: [[0, -4, 13, 7.5, -3, 0, 0, 34], [3.0, -6.0, 4.0, 10.0, -4.4, 1.3, 0, 30], [6.2, -0.8, 2.8, 15.0, -0.4, 1.7, 0, 30], [8.3, 1.2, 3.2, 16.0, 0.8, 2.4, -1, 30], [10, 0.4, 2.6, 15.8, 0.4, 1.8, 0, 30]],
+    blue:  [[0, -6.8, 3.6, 9.0, -4.8, 1.4, 0, 30], [3.0, 3.0, 6.0, 12.5, -3.2, 1.0, 0, 30], [6.2, 1.8, 4.2, 16.0, 0.4, 1.0, 0, 30], [8.3, 2.4, 3.2, 15.5, 0.6, 1.4, -1, 30], [10, -0.6, 2.3, 14.0, -0.8, 1.4, 0, 30]]
+  };
+  // ---------- effects: camera punches on the beats, dust rings, ball trail ----------
+  function pulse(t, t0, d) { return t >= t0 && t < t0 + d ? Math.sin(Math.PI * (t - t0) / d) : 0; }
+  var rings = [], trail = [], ringGeo = new THREE.RingGeometry(0.12, 0.2, 40);
+  ["H", "P", "L", "I", "F", "E"].forEach(function (k) { var m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.position.set(XS[k] + (GL[k].w * GS) / 2, 0.02, 0.1); scene.add(m); rings.push(m); });
+  for (var tr = 0; tr < 8; tr++) { var tm = new THREE.Mesh(new THREE.SphereGeometry(0.22 - tr * 0.018, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffa04a, transparent: true, opacity: 0, depthWrite: false })); tm.visible = false; scene.add(tm); trail.push(tm); }
+  function effects(t) {
+    rings.forEach(function (m, i) { var k = seg(t, 4.3 + i * 0.12 + 0.3, 4.3 + i * 0.12 + 0.9); m.material.opacity = 0.22 * Math.sin(Math.PI * k) * (1 - k); m.scale.setScalar(1 + k * 3.5); m.material.color.set(C.ink); });
+  }
+  function camAt(t) {
+    var K = CAMS[STYLE], i = 0; while (i < K.length - 2 && t >= K[i + 1][0]) i++;
+    var a = K[i], b = K[i + 1], k = ease(seg(t, a[0], b[0]));
+    camera.position.set(lerp(a[1], b[1], k), lerp(a[2], b[2], k), lerp(a[3], b[3], k));
+    camera.fov = lerp(a[7], b[7], k); camera.updateProjectionMatrix();
+    var punch = 3.2 * pulse(t, 4.2, 0.22) + 4.5 * pulse(t, 8.4, 0.18), shake = 0.07 * (pulse(t, 4.3, 0.5) + pulse(t, 8.4, 0.45)) * Math.sin(t * 95);
+    camera.fov -= punch; camera.updateProjectionMatrix(); camera.position.y += shake; camera.position.x += shake * 0.6;
+    camera.lookAt(lerp(a[4], b[4], k), lerp(a[5], b[5], k), lerp(a[6], b[6], k));
+  }
+
+  // ---------- the ninja, ball and hoop on the timeline ----------
+  function shotPose(c) {
+    var crouch = ease(seg(c, 0, 0.45)) - ease(seg(c, 0.45, 0.65)), rise = ease(seg(c, 0.5, 0.85)) - ease(seg(c, 1.25, 1.6)), lift = ease(seg(c, 0.35, 0.9)), flick = ease(seg(c, 0.9, 1.05));
+    hips.position.y = HIPY - 0.1 * crouch; root.position.y = 0.95 * rise;
+    [LL, RL].forEach(function (l) { l.hp.rotation.x = -0.7 * crouch + 0.15 * rise; l.kn.rotation.x = 1.0 * crouch + 0.25 * rise; });
+    LA.sh.rotation.set(-0.3 - 0.9 * lift, 0, 0.3 + 1.05 * lift); LA.el.rotation.set(-0.5 * lift + 0.5 * flick, 0, 0.9 * lift); RA.sh.rotation.set(-0.3 - 0.7 * lift, 0, -0.35); RA.el.rotation.x = -0.8 * lift; head.rotation.x = -0.1 * lift;
+    fig.updateMatrixWorld(true); return handWorld(LA);
+  }
+  var TS = [];
+  function update(t) {
+    paintFloor(t);
+    // letters rise out of the floor, one after another
+    var i = 0; ["H", "P", "L", "I", "F", "E"].forEach(function (k) { var e = backOut(seg(t, 4.3 + i * 0.12, 4.3 + i * 0.12 + 0.5)); LET[k].visible = e > 0.001; LET[k].position.y = -CAP * 1.05 * (1 - e); i++; });
+    // ninja
+    reset(); puffs.forEach(function (q) { q.m.material.opacity = 0; });
+    var br = Math.sin(t * 2), wind = 0.55, em = ease(seg(t, -1.1, 0.45));
+    root.visible = true; base.visible = false;
+    chest.rotation.x = 0.02 * br; head.rotation.z = 0.015 * Math.sin(t * 1.3);
+    root.position.set(NX, -2.6 * (1 - em), 0); root.scale.setScalar(NS);
+    LL.hp.rotation.z = 0.12; RL.hp.rotation.z = -0.12; LL.ft.rotation.z = -0.12; RL.ft.rotation.z = 0.12;
+    LA.sh.rotation.set(0.05, 0, 0.32); RA.sh.rotation.set(0.05, 0, -0.32); LA.el.rotation.x = RA.el.rotation.x = -0.25; head.rotation.x = 0.07; head.rotation.y = Math.sin(t * 0.5) * 0.06;
+    [[0.0, 0.85], [0.35, 1.2]].forEach(function (w) { var k = seg(t, w[0], w[1]); if (k <= 0 || k >= 1) return; puffs.forEach(function (q) { var r = q.r * (0.6 + k * 1.3) * 1.2; q.m.position.set(NX + Math.cos(q.a) * r, q.y * 0.9 + k * 0.3, Math.sin(q.a) * r); q.m.scale.setScalar(0.8 + k * 1.1); q.m.material.opacity = Math.max(q.m.material.opacity, 0.26 * Math.sin(Math.PI * k)); }); });
+    // pass: ball waits at the ninja's feet, flies into ring 2 and grows into the hero O
+    var pk = seg(t, 3.55, 4.25), grow = ease(seg(t, 3.7, 4.3)), BR = lerp(0.2, HB, grow);
+    ball.visible = t > 0.5;
+    if (t < 3.55) { ball.position.set(NX + 0.5, 0.2, 0.32); ball.rotation.set(0.12, 0.5, 0); ball.scale.setScalar(1); }
+    else {
+      var sx = NX + 0.35, sy = 0.95, sz = 0.35, k = pk;
+      ball.position.set(lerp(sx, BX, k), lerp(sy, HB, k) + 1.0 * Math.sin(Math.PI * k), lerp(sz, 0, k)); ball.scale.setScalar(BR / 0.2);
+      var settle = seg(t, 4.25, 5.7); ball.rotation.set(0, (1 - ease(settle)) * 12.6 * (1 - 0) * (pk >= 1 ? 1 : 0) + (pk < 1 ? k * 4 : 0), 0);
+      if (pk >= 1) { var sq2 = Math.max(0, Math.sin(seg(t, 4.25, 4.55) * Math.PI)) * 0.12; ball.scale.set(BR / 0.2 * (1 + sq2), BR / 0.2 * (1 - sq2), BR / 0.2 * (1 + sq2)); ball.position.y = HB - sq2 * 0.3; var beat = t > 5.7 ? 1 + 0.045 * Math.pow(Math.max(0, Math.sin((t - 5.7) * Math.PI * 1.6)), 4) : 1; ball.scale.multiplyScalar(beat); }
+      if (t < 3.7) { var h = LA.sh; LA.sh.rotation.set(-0.2 - 0.5 * ease(seg(t, 3.5, 3.7)), 0, 0.32); }
+    }
+    ball2.visible = false;
+    if (t >= 4.3 && t < 6.2) {                              // dribble
+      var ph = (t * 2.2) % 1, down = Math.sin(ph * Math.PI);
+      hips.position.y = HIPY - 0.05; chest.rotation.x = 0.2; head.rotation.x = -0.18;
+      LL.hp.rotation.set(-0.45, 0, 0.12); LL.kn.rotation.x = 0.6; RL.hp.rotation.set(0.25, 0, -0.12); RL.kn.rotation.x = 0.35;
+      RA.sh.rotation.set(-0.55 + 0.4 * down, 0, -0.3); RA.el.rotation.x = -0.5 + 0.3 * down; LA.sh.rotation.set(-0.9, 0, 0.55); LA.el.rotation.x = -0.9;
+      fig.updateMatrixWorld(true); var hd = handWorld(RA), top = hd.y - 0.2, sc2 = ease(seg(t, 4.3, 4.6));
+      ball2.visible = true; ball2.scale.setScalar(1.25 * sc2 + 0.001); ball2.position.set(hd.x, 0.25 + (top - 0.25) * (1 - down), hd.z + 0.06); ball2.rotation.x = -t * 12; wind = 0.8;
+    } else if (t >= 6.2) {                                  // jump shot, swish, +2
+      var c = t - 6.2, rel = shotPose(1.0).clone().add(new V3(0.04, 0.2, 0.04)), hs = shotPose(Math.min(c, 2.6));
+      ball2.visible = true; ball2.scale.setScalar(1.25); wind = 0.4 + 0.6 * ease(seg(c, 0.5, 0.85));
+      if (c < 1.0) ball2.position.set(hs.x + 0.04, hs.y + 0.2, hs.z + 0.04);
+      else {
+        var fk = seg(c, 1.0, 2.2), tip = new V3(RIM.x, RIM.y + 0.15, RIM.z);
+        trail.forEach(function (m, q) { var f2 = fk - (q + 1) * 0.04; m.visible = c < 2.25 && f2 > 0; if (m.visible) { m.position.set(lerp(rel.x, tip.x, f2), lerp(rel.y, tip.y, f2) + 3.4 * Math.sin(Math.PI * f2), lerp(rel.z, tip.z, f2)); m.material.opacity = 0.55 * (1 - q / 8); } });
+        if (c < 2.2) ball2.position.set(lerp(rel.x, tip.x, fk), lerp(rel.y, tip.y, fk) + 3.4 * Math.sin(Math.PI * fk), lerp(rel.z, tip.z, fk));
+        else { var dk = ease(seg(c, 2.2, 2.6)), bt = c - 2.6; var by = bt > 0 ? 0.19 + 0.55 * Math.abs(Math.sin(bt * 4.2)) * Math.exp(-bt * 1.6) : lerp(tip.y, 0.19, dk * dk); ball2.position.set(tip.x, by, tip.z + (bt > 0 ? 1.8 * (1 - Math.exp(-bt * 1.4)) : 0)); }
+        ball2.rotation.x = -c * 8;
+      }
+      ball2.rotation.z = c * 3; if (c > 3.05) ball2.scale.setScalar(Math.max(0.001, 1.25 * (1 - seg(c, 3.05, 3.35))));
+      if (c > 2.6) { var sk = seg(t, 8.4, 9.3); root.position.y = 0; }
+    }
+    if (t >= 8.45) { reset(); root.position.set(NX, 0, 0); root.scale.setScalar(NS); LL.hp.rotation.z = 0.12; RL.hp.rotation.z = -0.12; LA.sh.rotation.set(0.05, 0, 0.32); RA.sh.rotation.set(0.05, 0, -0.32); LA.el.rotation.x = RA.el.rotation.x = -0.25; head.rotation.set(0.05, 0.25 * Math.sin((t - 8.45) * 0.8), 0); }
+    tails.forEach(function (tl) { tl.update(t, wind); });
+    sashTails.forEach(function (j, q) { j.rotation.z = Math.sin(t * 2.5 + q) * 0.08; j.rotation.x = Math.sin(t * 2 + q) * 0.06; });
+    // hoop reaction
+    var hit = t >= 8.4 && t < 9.4 ? 1 - seg(t, 8.4, 9.4) : 0, rs = hit;
+    rimMat.emissive.setRGB(0.85 * rs, 0.1 * rs, 0.1 * rs); net.scale.set(1, 1 + 0.35 * Math.sin(seg(t, 8.4, 9.0) * Math.PI) * (t < 9.1 ? 1 : 0), 1);
+    var pa = seg(t, 8.4, 8.6) * (1 - seg(t, 9.2, 9.55)); plus.material.opacity = pa; plus.position.set(RIM.x + 0.9, RIM.y + 0.6 + 0.8 * seg(t, 8.4, 9.5), RIM.z + 0.5);
+    if (t < 6.2 || t > 8.5) trail.forEach(function (m) { m.visible = false; });
+    effects(t); camAt(t);
+    var f = seg(t, 9.55, 10); document.getElementById("fade").style.opacity = f;
+  }
+
+  // ---------- UI + loop ----------
+  document.querySelectorAll("#styles button").forEach(function (b) { b.addEventListener("click", function () { STYLE = b.dataset.style; applyStyle(); t0 = performance.now(); }); });
+  document.getElementById("replay").addEventListener("click", function () { t0 = performance.now(); });
+  function resize() { var w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  window.addEventListener("resize", resize); resize();
+  var freeze = Q.t !== undefined ? parseFloat(Q.t) : null, clock = document.getElementById("clock");
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var t = freeze !== null ? freeze : ((now - t0) / 1000) % DUR;
+    update(t); renderer.render(scene, camera); clock.textContent = t.toFixed(1) + " s / " + DUR + " s";
+  }
+  // ---------- film finish + deterministic frame export (?rec=1 posts 30 fps PNG frames to a local saver) ----------
+  var out2 = document.createElement("canvas"), o2 = out2.getContext("2d"), grainC = [];
+  for (var gi = 0; gi < 4; gi++) { var gc = document.createElement("canvas"); gc.width = gc.height = 256; var gg = gc.getContext("2d"), gd = gg.createImageData(256, 256), gr2 = rng(40 + gi); for (var p = 0; p < gd.data.length; p += 4) { var v = gr2() * 255; gd.data[p] = gd.data[p + 1] = gd.data[p + 2] = v; gd.data[p + 3] = 255; } gg.putImageData(gd, 0, 0); grainC.push(gc); }
+  function compose(frameNo) {
+    var cv = renderer.domElement, W = cv.width, H = cv.height; out2.width = W; out2.height = H;
+    o2.drawImage(cv, 0, 0);
+    var vg = o2.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.72); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.5)"); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
+    var gp = o2.createPattern(grainC[frameNo % 4], "repeat"); o2.save(); o2.globalAlpha = 0.07; o2.globalCompositeOperation = "overlay"; o2.translate((frameNo * 37) % 256, (frameNo * 91) % 256); o2.fillStyle = gp; o2.fillRect(-256, -256, W + 512, H + 512); o2.restore();
+    var fa = parseFloat(document.getElementById("fade").style.opacity || "0"); if (fa > 0) { o2.fillStyle = "rgba(0,0,0," + fa + ")"; o2.fillRect(0, 0, W, H); }
+    return out2;
+  }
+  async function record() {
+    var n = Math.round(DUR * 30), srv = "http://localhost:8766/";
+    for (var k = 0; k < n; k++) {
+      update(k / 30); renderer.render(scene, camera); var cvs = compose(k);
+      var blob = await new Promise(function (r) { cvs.toBlob(r, "image/png"); });
+      await fetch(srv + "frame?name=" + STYLE + "_" + String(k).padStart(4, "0") + ".png", { method: "POST", body: blob });
+      document.title = "rec " + k + "/" + n;
+    }
+    await fetch(srv + "done?name=" + STYLE); document.title = "REC DONE";
+  }
+  var go = function () { applyStyle(); if (Q.rec) { record(); } else requestAnimationFrame(frame); };
+  Promise.all(["700 60px Caveat", "600 46px 'IBM Plex Mono'"].map(function (f) { return document.fonts ? document.fonts.load(f, "Aa+2") : null; })).then(go, go);
+})();
+</script>
+</body>
+</html>
