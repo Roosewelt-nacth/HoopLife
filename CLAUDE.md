@@ -2,6 +2,8 @@
 
 Last updated: 2026-11-16. This file lets a new Claude session on a different account pick up exactly where the last one stopped. Memory from the old account does NOT carry over, so the important parts of it are copied here.
 
+> **Latest work (Dec 2026): read `RESUME.md` right after this file.** It has the website redesign status, footage notes and next steps.
+
 ## 1. What this project is
 - **HoopLife Community** is a basketball community in **Chennai**, led by **Lawrance** (Instagram `@lawrance_hooplife`, about 72K followers; planned handle for the brand: `@hooplife.community`, check it is free before claiming).
 - The **user** is the community's admin/creative helper. They do not code. Lawrance is the client and approves everything before it is used.
