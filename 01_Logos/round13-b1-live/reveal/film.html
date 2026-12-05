@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HoopLife · logo reveal film</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face{font-family:'JBM';font-weight:400;src:url(fonts/JetBrainsMono-Regular.ttf)}
+@font-face{font-family:'JBM';font-weight:500;src:url(fonts/JetBrainsMono-Medium.ttf)}
+@font-face{font-family:'Outfit';font-weight:300;src:url(fonts/Outfit-Light.ttf)}
+html,body{margin:0;background:#000;overflow:hidden}
+#st{position:relative;width:1080px;height:1920px;transform-origin:0 0}
+#cv{position:absolute;left:0;top:0;width:1080px;height:1920px;display:block}
+#ui{position:fixed;left:8px;bottom:8px;font:12px system-ui;color:#9aa;z-index:9}
+#ui input{width:300px;vertical-align:middle}
+body.rec #ui{display:none}
+</style>
+</head>
+<body>
+<div id="st"><canvas id="cv" width="1080" height="1920"></canvas></div>
+<div id="ui"><button id="pp">pause</button> <input id="sc" type="range" min="0" max="26" step=".01"> <span id="tt"></span></div>
+<script src="data.js"></script>
+<script src="warp.js"></script>
+<script src="floor.js"></script>
+<script>
+/* HoopLife logo reveal "The court has a pulse". 1080x1920, 20 s, drawn only by render(t) (no wall clock) so it records frame-exact.
+   Marks: B1 PREMIUM P1 (hero) + P3 (small sizes). Geometry = round13-b1-live/src/make_premium.py (mark units 0..200, centre 100). */
+'use strict';
+const W = 1080, H = 1920, CX = 540, CY = 960, DUR = 26;
+const C = { bk: '#0B0B0C', red: '#D7262E', ash: '#8E8C88', paper: '#EDEBE7', ink: '#EDEBE7', white: '#FFFFFF' };
+const Q = new URLSearchParams(location.search), REC = Q.has('rec');
+if (REC) document.body.classList.add('rec');
+const cv = document.getElementById('cv'); let x = cv.getContext('2d');
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, seg = (t, a, b) => cl((t - a) / (b - a));
+const E = {
+  o2: v => 1 - (1 - v) ** 2, o3: v => 1 - (1 - v) ** 3, o5: v => 1 - (1 - v) ** 5, i2: v => v * v, i3: v => v * v * v,
+  io3: v => v < .5 ? 4 * v ** 3 : 1 - (-2 * v + 2) ** 3 / 2, io5: v => v < .5 ? 16 * v ** 5 : 1 - (-2 * v + 2) ** 5 / 2,
+  oB: v => { const c1 = 2.2, c3 = c1 + 1; return 1 + c3 * (v - 1) ** 3 + c1 * (v - 1) ** 2; },
+  oE: v => v >= 1 ? 1 : 1 - 2 ** (-10 * v)
+};
+const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const IMG = {};
+
+/* ---------------- geometry helpers ---------------- */
+function resample(p, n) {
+  const L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const out = [], tot = L[L.length - 1]; let j = 1;
+  for (let k = 0; k < n; k++) { const g = tot * k / (n - 1); while (j < p.length - 1 && L[j] < g) j++; const u = (g - L[j - 1]) / ((L[j] - L[j - 1]) || 1); out.push([lerp(p[j - 1][0], p[j][0], u), lerp(p[j - 1][1], p[j][1], u)]); }
+  return out;
+}
+const bez = (a, b, c, d) => { const o = []; for (let i = 0; i <= 200; i++) { const t = i / 200, u = 1 - t; o.push([u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0], u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1]]); } return o; };
+const arcP = (cx, cy, r, a0, a1, n = 160) => { const o = []; for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); o.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } return o; };
+const N = 120;
+const G = {   // mark elements in mark units
+  rim: resample(arcP(100, 100, 84, -Math.PI / 2, Math.PI * 1.5), N),
+  sl: resample(bez([41, 41], [64, 76], [64, 124], [41, 159]), N), sr: resample(bez([159, 41], [136, 76], [136, 124], [159, 159]), N),
+  vt: resample([[100, 16], [100, 58]], N), vb: resample([[100, 184], [100, 142]], N), eq: resample([[14, 100], [186, 100]], N)
+};
+const pulseP = (a = 1) => [[58, 100], [80, 100], [89.5, 100 - 28 * a], [100, 100 + 28 * a], [110.5, 100], [142, 100]];
+const toS = (p, cx, cy, k) => p.map(q => [cx + (q[0] - 100) * k, cy + (q[1] - 100) * k]);
+function poly(p, lw, col, f = 1, a = 1, cap = 'round', join = 'round') {
+  if (a <= 0 || f <= 0) return; x.save(); x.globalAlpha *= a; x.strokeStyle = col; x.lineWidth = lw; x.lineCap = cap; x.lineJoin = join; x.beginPath();
+  const n = p.length, end = f * (n - 1); x.moveTo(p[0][0], p[0][1]);
+  for (let i = 1; i <= Math.floor(end); i++) x.lineTo(p[i][0], p[i][1]);
+  const r = end - Math.floor(end); if (r > 0 && Math.floor(end) + 1 < n) { const i = Math.floor(end); x.lineTo(lerp(p[i][0], p[i + 1][0], r), lerp(p[i][1], p[i + 1][1], r)); }
+  x.stroke(); x.restore();
+}
+function pulseFrac(pts, f) { // the heartbeat polyline cut at a fraction of its length
+  const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const g = f * L[L.length - 1], o = [pts[0]];
+  for (let i = 1; i < pts.length; i++) { if (L[i] <= g) { o.push(pts[i]); continue; } const u = (g - L[i - 1]) / (L[i] - L[i - 1]); o.push([lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)]); break; }
+  return o;
+}
+
+/* ---------------- the marks ---------------- */
+/* P1: o = {rim, seam, psw (mark units), ink, red, amp, f:{rim,seam,vert,eq,pulse}, glow, a} */
+function P1(cx, cy, size, o = {}) {
+  const k = size / 200, ink = o.ink || C.white, red = o.red || C.red, a = o.a ?? 1, f = Object.assign({ rim: 1, seam: 1, vert: 1, eq: 1, pulse: 1 }, o.f || {});
+  const rim = (o.rim ?? 9) * k, sw = (o.seam ?? 9) * k, psw = (o.psw ?? 9) * k;
+  if (a <= 0) return; x.save(); x.globalAlpha *= a;
+  if (f.rim > 0) { x.strokeStyle = ink; x.lineWidth = rim; x.lineCap = 'butt'; x.beginPath(); x.arc(cx, cy, 84 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f.rim); x.stroke(); }
+  poly(toS(G.sl, cx, cy, k), sw, ink, f.seam, 1, 'butt'); poly(toS(G.sr, cx, cy, k), sw, ink, f.seam, 1, 'butt');
+  poly(toS(G.vt, cx, cy, k), sw, ink, f.vert, 1, 'round'); poly(toS(G.vb, cx, cy, k), sw, ink, f.vert, 1, 'round');
+  poly(toS([[58, 100], [14, 100]], cx, cy, k), psw, ink, f.eq, 1, 'butt'); poly(toS([[142, 100], [186, 100]], cx, cy, k), psw, ink, f.eq, 1, 'butt');
+  if (f.pulse > 0) {
+    const pts = toS(pulseFrac(pulseP(o.amp ?? 1), f.pulse), cx, cy, k);
+    if (o.glow > 0) { x.save(); x.shadowColor = red; x.shadowBlur = o.glow; poly(pts, psw, red, 1, 1, 'butt'); x.restore(); }
+    poly(pts, psw, red, 1, 1, 'butt');
+  }
+  x.restore();
+}
+/* P3 solid disc, drawn through an offscreen canvas (seams and the pulse halo cut out of the disc) */
+const OC = document.createElement('canvas'); OC.width = OC.height = 1200; const ox = OC.getContext('2d');
+const SPR = {};
+function p3draw(c, S, size, ink, red, amp = 1) {
+  const k = size / 200, T = (p) => toS(p, S / 2, S / 2, k);
+  c.clearRect(0, 0, S, S); c.save(); c.fillStyle = ink; c.beginPath(); c.arc(S / 2, S / 2, 88 * k, 0, Math.PI * 2); c.fill();
+  c.globalCompositeOperation = 'destination-out'; c.strokeStyle = '#000'; c.lineWidth = 6.5 * k; c.lineCap = 'round';
+  const cut = p => { const q = T(p); c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(r => c.lineTo(r[0], r[1])); c.stroke(); };
+  cut(bez([34, 30], [64, 76], [64, 124], [34, 170])); cut(bez([166, 30], [136, 76], [136, 124], [166, 170])); cut([[100, 0], [100, 58]]); cut([[100, 142], [100, 200]]);
+  c.lineCap = 'butt'; cut([[0, 100], [58, 100]]); cut([[142, 100], [200, 100]]);
+  c.lineWidth = 14.5 * k; c.lineJoin = 'round'; cut(pulseP(amp));
+  c.globalCompositeOperation = 'source-over'; c.strokeStyle = red; c.lineWidth = 8 * k; c.lineJoin = 'round'; c.lineCap = 'butt';
+  const q = T(pulseP(amp)); c.beginPath(); c.moveTo(q[0][0], q[0][1]); q.slice(1).forEach(r => c.lineTo(r[0], r[1])); c.stroke(); c.restore();
+}
+function P3(cx, cy, size, o = {}) {
+  const ink = o.ink || C.white, red = o.red || C.red, amp = Math.round((o.amp ?? 1) * 20) / 20, a = o.a ?? 1;
+  if (a <= 0 || size < 1) return;
+  const key = `${Math.round(size)}|${ink}|${red}|${amp}`;
+  let s = SPR[key];
+  if (!s) { const S = Math.ceil(size * 1.1) + 4; s = document.createElement('canvas'); s.width = s.height = S; p3draw(s.getContext('2d'), S, size, ink, red, amp); if (Object.keys(SPR).length < 400) SPR[key] = s; }
+  x.save(); x.globalAlpha *= a; x.drawImage(s, cx - s.width / 2, cy - s.height / 2); x.restore();
+}
+
+/* ---------------- wordmark (Outfit Light glyph paths + the ball as the second O) ---------------- */
+const WD = window.HL.word; WD.letters.forEach(l => l.p = new Path2D(l.d));
+/* ox,oy = top-left of the word box (word units), ws = px per word unit, rev(i) = 0..1 reveal per letter, extra = tracking spread */
+function word(ox0, oy0, ws, o = {}) {
+  const ink = o.ink || C.white, extra = o.extra || 0, rev = o.rev || (() => 1), a = o.a ?? 1, mid = WD.W / 2;
+  x.save(); x.globalAlpha *= a;
+  WD.letters.forEach((l, i) => {
+    const r = rev(i); if (r <= 0) return;
+    const dx = ((l.x0 + l.x1) / 2 - mid) * extra;
+    x.save(); x.translate(ox0 + dx * ws, oy0); x.scale(ws, ws);
+    x.beginPath(); x.rect(l.x0 - 20, WD.top - 30, l.x1 - l.x0 + 40, WD.cap + 30.5); x.clip();            // baseline mask
+    x.translate(0, (1 - E.o3(r)) * WD.cap * 1.05); x.fillStyle = ink; x.fill(l.p); x.restore();
+  });
+  x.restore();
+  const b = WD.ball, bdx = (b.cx - mid) * extra;
+  return { cx: ox0 + (b.cx + bdx) * ws, cy: oy0 + b.cy * ws, size: 200 * b.s * ws };  // where the ball goes
+}
+
+/* ---------------- shared drawing ---------------- */
+function fill(col, a = 1) { x.save(); x.globalAlpha = a; x.fillStyle = col; x.fillRect(0, 0, W, H); x.restore(); }
+function img(im, a = 1, z = 1) { if (a <= 0) return; x.save(); x.globalAlpha = a; x.translate(CX, CY); x.scale(z, z); x.drawImage(im, -W / 2, -H / 2, W, H); x.restore(); }
+function txt(s, px, py, { size = 22, w = 400, fam = 'JBM', col = C.ink, a = 1, align = 'left', base = 'alphabetic', ls = 0 } = {}) {
+  if (a <= 0) return; x.save(); x.font = `${w} ${size}px "${fam}"`; x.letterSpacing = ls + 'px'; x.textAlign = align; x.textBaseline = base; x.globalAlpha *= a; x.fillStyle = col; x.fillText(s, px, py); x.restore();
+}
+function lines(arr, px, py, o = {}) { arr.forEach((s, i) => txt(s, px, py + i * (o.lh || 29), o)); }
+function handle(px, py, a, col = C.red) { if (a <= 0) return; x.save(); x.globalAlpha = a; x.fillStyle = C.bk; x.fillRect(px - 6, py - 6, 12, 12); x.strokeStyle = col; x.lineWidth = 2; x.strokeRect(px - 6, py - 6, 12, 12); x.restore(); }
+function leader(x0, y0, x1, y1, a, label, align = 'left') {
+  if (a <= 0) return; x.save(); x.globalAlpha = a; x.strokeStyle = C.ash; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.stroke(); x.restore();
+  handle(x0, y0, a); txt(label, x1 + (align === 'left' ? 12 : -12), y1 + 7, { size: 21, col: C.ash, a, align: align === 'left' ? 'left' : 'right', ls: 1 });
+}
+let GR = [];
+function grain(t, a = .07) { const g = GR[Math.floor(t * 24) % GR.length]; x.save(); x.globalAlpha = a; x.imageSmoothingEnabled = false; x.drawImage(g, 0, 0, W, H); x.restore(); }
+function vignette(a = .55) { const g = x.createRadialGradient(CX, CY, 380, CX, CY, 1150); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${a})`); x.save(); x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore(); }
+function cam(z, px = CX, py = CY) { x.translate(px, py); x.scale(z, z); x.translate(-px, -py); }
+const P = W / 36;
+function corners(t, a, dark = false, set = 0) {
+  if (a <= 0) return; const col = dark ? '#1a1a1b' : C.ink, o = { size: 22, col, a: a * .92, ls: 1 };
+  const scn = [[0, '01 / PULSE'], [2, '02 / COURT'], [3.6, '03 / BALL'], [5, '04 / BEAT'], [7, '05 / NAME'], [10, '06 / SYSTEM'], [13.5, '07 / CENTRE COURT'], [15.5, '08 / FAMILY'], [19, '09 / HOOPLIFE']].filter(s => t >= s[0]).pop()[1];
+  lines(['HOOPLIFE', '/ IDENTITY'], P, P + 22, o);
+  lines(set ? ['LOGOMARK B1', 'V2  PREMIUM'] : ['LOGO REVEAL', 'B1 · P1 + P3'], W - P, P + 22, Object.assign({}, o, { align: 'right' }));
+  lines(set ? ['CHENNAI', 'EST. 2026'] : [scn, `00:${vt(t).toFixed(2).padStart(5, '0')}`], P, H - P - 29, o);
+  lines(['CHENNAI', '13.08 N  80.27 E'], W - P, H - P - 29, Object.assign({}, o, { align: 'right' }));
+}
+
+/* film time -> video time (window.WARP = [[song, film], ...] from warp.py), for the corner timecode */
+function vt(f) { const P = window.WARP; for (let k = 0; k < P.length - 1; k++) if (f <= P[k + 1][1]) return P[k][0] + (P[k + 1][0] - P[k][0]) * (f - P[k][1]) / (P[k + 1][1] - P[k][1]) - P[0][0]; return P[P.length - 1][0] - P[0][0]; }
+
+/* ---------------- 7. centre court at night (13.5 - 15.5): street court, painted P3, the ball wakes it up ---------------- */
+function sCentre(t) {
+  const u = t - 13.5, cr = E.io3(seg(u, .85, 2.0)), dl = E.o2(seg(u, 0, .9)), fov = lerp(52, 44, cr);
+  const eye = [lerp(lerp(.9, .5, dl), 0, cr), lerp(1.35, 9.8, cr), lerp(lerp(6.4, 5.2, dl), 1.6, cr)], at = [0, lerp(.1, 0, cr), lerp(-.3, 0, cr)];
+  const fl = (t0) => u < t0 ? 0 : u < t0 + .05 ? 1 : u < t0 + .09 ? .25 : u < t0 + .13 ? .9 : 1;     // floodlight strike with a flicker
+  const f1 = fl(.5), f2 = fl(1.0), f3 = fl(1.5);
+  const eI = .35 + (u >= .5 ? 1.25 * Math.exp(-(u - .5) * 5) + .7 : 0) + (u >= 1.0 ? .5 * Math.exp(-(u - 1.0) * 7) : 0) + (u >= 1.5 ? .5 * Math.exp(-(u - 1.5) * 7) : 0);
+  FLOOR.draw({ eye, at, fov, amb: [.15, .155, .2].map(v => v * (1 + .5 * f1)), eI, fogC: [.025, .025, .03], fogK: .045,
+    lights: [[-3.2, -2.2, 5.2, 1.25 * f1], [3.4, 2.6, 5.0, 1.1 * f2], [0, 0, 2.6, .55 * f3]], lc: [[1, .94, .84], [1, .94, .84], [1, .97, .92]] });
+  const R = .12, foc = H / 2 / Math.tan(fov * Math.PI / 360);
+  // the shock ring where the ball lands (dust kicked off the paint)
+  if (u >= .5) { const k = seg(u, .5, 1.15), r = lerp(.25, 3.4, E.o3(k)), ring = [];
+    for (let i = 0; i <= 64; i++) { const a = i / 64 * Math.PI * 2, q = FLOOR.project([Math.cos(a) * r, .01, Math.sin(a) * r]); if (q) ring.push([q[0], q[1]]); }
+    if (ring.length > 2) poly(ring, 3, '#ECEAE4', 1, .45 * (1 - k)); }
+  // the ball: falls onto the heartbeat on beat 2, rebounds towards camera
+  let bp;
+  if (u < .5) { const s = u / .5; bp = [lerp(-1.0, 0, s), R + (3.0 - R) * (1 - s * s), lerp(-.5, 0, s)]; }
+  else { const s = u - .5; bp = [.7 * s, R + 6.2 * s - 6.6 * s * s, 2.4 * s]; }
+  if (bp[1] >= R - .001) {
+    const sh = FLOOR.project([bp[0], 0, bp[2]]), sx = FLOOR.project([bp[0] + R * 1.3, 0, bp[2]]), sz = FLOOR.project([bp[0], 0, bp[2] + R * 1.3]);
+    if (sh && sx && sz) { const h = bp[1]; x.save(); x.globalAlpha = cl(.6 - h * .18, .08, .6); x.fillStyle = '#000'; x.filter = `blur(${4 + h * 6}px)`; x.beginPath();
+      x.ellipse(sh[0], sh[1], Math.abs(sx[0] - sh[0]) * (1 + h * .5) + 2, Math.abs(sz[1] - sh[1]) * (1 + h * .5) + 2, 0, 0, Math.PI * 2); x.fill(); x.restore(); }
+    const q = FLOOR.project(bp);
+    if (q && q[2] > .3) { const r = R * foc / q[2], g = x.createRadialGradient(q[0] - r * .35, q[1] - r * .4, r * .1, q[0], q[1], r);
+      const lt = .4 + .6 * f1; g.addColorStop(0, `rgb(${226 * lt | 0},${121 * lt | 0},${58 * lt | 0})`); g.addColorStop(.55, `rgb(${179 * lt | 0},${74 * lt | 0},${28 * lt | 0})`); g.addColorStop(1, '#2a1007');
+      x.save(); x.fillStyle = g; x.beginPath(); x.arc(q[0], q[1], r, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = 'rgba(20,8,4,.85)'; x.lineWidth = Math.max(1, r * .07); x.beginPath(); x.arc(q[0], q[1], r, 0, Math.PI * 2); x.stroke();
+      const sp = u * 9; x.beginPath(); x.ellipse(q[0], q[1], r * Math.abs(Math.cos(sp)), r, 0, 0, Math.PI * 2); x.moveTo(q[0] - r, q[1]); x.lineTo(q[0] + r, q[1]); x.stroke(); x.restore(); }
+  }
+  // floodlight beams through the haze (screen space, additive)
+  [[f1, 0, 1], [f2, W, -1]].forEach(([f, sx, dir]) => { if (f <= 0) return; x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .22 * f * (1 - cr * .6);
+    const g = x.createLinearGradient(sx, 0, sx + dir * 520, 1100); g.addColorStop(0, 'rgba(255,240,215,.9)'); g.addColorStop(1, 'rgba(255,240,215,0)'); x.fillStyle = g;
+    x.beginPath(); x.moveTo(sx, -40); x.lineTo(sx + dir * 260, -40); x.lineTo(sx + dir * 900, 1500); x.lineTo(sx + dir * 120, 1500); x.closePath(); x.filter = 'blur(40px)'; x.fill(); x.restore(); });
+  txt('CENTRE COURT  ·  P3 PAINTED  ·  NIGHT RUN', CX, 300, { size: 22, col: C.ink, align: 'center', ls: 3, a: seg(u, .55, .8) });
+}
+
+/* ---------------- 1. heartbeat in the dark (0 - 2 s) ---------------- */
+const BEATS = [0.625, 1.25, 1.5625, 1.875], SPD = 620, hx = t => (t - 0.12) * SPD;
+const KW = 2.3, KA = 3.6;            // px per mark unit across / up for the monitor beat
+function ecgY(px) {
+  let y = CY;
+  for (const tb of BEATS) { const c = hx(tb), u = (px - c) / KW + 100; if (u < 58 || u > 142) continue; const p = pulseP(1); for (let i = 1; i < p.length; i++) if (u <= p[i][0]) { const v = (u - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); y += (lerp(p[i - 1][1], p[i][1], v) - 100) * KA; break; } }
+  return y;
+}
+function sPulse(t, noBg = false) {
+  if (!noBg) fill(C.bk);
+  const head = Math.min(hx(t), W + 40);
+  if (head > 0) {
+    x.save(); x.shadowColor = C.red; x.shadowBlur = 22; x.strokeStyle = C.red; x.lineWidth = 5; x.lineJoin = 'round'; x.lineCap = 'round';
+    for (let s = 0; s < head; s += 24) {                          // phosphor: older trace dims
+      const age = (head - s) / SPD; x.globalAlpha = cl(1 - age * .55, .28, 1) * (t > 2 ? 1 - seg(t, 2.0, 2.3) * .2 : 1);
+      x.beginPath(); for (let px = s; px <= Math.min(s + 25, head); px += 2) { const y = ecgY(px); px === s ? x.moveTo(px, y) : x.lineTo(px, y); } x.stroke();
+    }
+    x.restore();
+    if (head < W) { const y = ecgY(head); x.save(); x.fillStyle = '#fff'; x.shadowColor = C.red; x.shadowBlur = 30; x.beginPath(); x.arc(head, y, 7, 0, Math.PI * 2); x.fill(); x.restore(); }
+  }
+  // the readout: resting heart -> game on
+  const n = BEATS.filter(b => t >= b).length, bpm = [0, 64, 78, 104, 120][n];
+  const flash = BEATS.reduce((m, b) => Math.max(m, t >= b ? 1 - seg(t, b, b + .3) : 0), 0);
+  if (t > .3) {
+    txt(n ? String(bpm).padStart(3, '0') : '---', P, CY + 200, { size: 64, w: 500, col: n >= 4 ? C.red : C.ink, a: seg(t, .3, .6) * (1 - seg(t, 2.0, 2.25)) });
+    txt(n >= 4 ? 'BPM  ·  GAME ON' : 'BPM  ·  RESTING', P, CY + 240, { size: 22, col: C.ash, a: seg(t, .3, .6) * (1 - seg(t, 2.0, 2.25)), ls: 2 });
+    x.save(); x.globalAlpha = flash * .9 * (1 - seg(t, 2, 2.2)); x.fillStyle = C.red; x.beginPath(); x.arc(P + 190, CY + 178, 9, 0, Math.PI * 2); x.fill(); x.restore();
+  }
+}
+
+/* ---------------- 2-3. the court, then the court becomes the ball (2 - 5 s) ---------------- */
+const KM = 60;   // px per metre (FIBA 28 x 15 m -> 900 x 1680 px)
+const cm = (mx, my) => [CX + mx * KM, CY + my * KM];
+function threeP(sg) { // sg = -1 top, +1 bottom; corner lines 0.9 m in, arc r 6.75 m round the basket (1.575 m from the baseline)
+  const by = sg * (14 - 1.575), dy = Math.sqrt(6.75 ** 2 - 6.6 ** 2), a0 = Math.asin(dy / 6.75), out = [cm(-6.6, sg * 14)];
+  for (let i = 0; i <= 80; i++) { const a = lerp(Math.PI - a0, a0, i / 80); out.push(cm(6.75 * Math.cos(a), by - sg * 6.75 * Math.sin(a))); }
+  out.push(cm(6.6, sg * 14)); return resample(out, N);
+}
+const keyP = sg => resample([cm(-2.45, sg * 14), cm(-2.45, sg * 8.2), cm(2.45, sg * 8.2), cm(2.45, sg * 14)], N);
+const COURT = {
+  centre: resample(arcP(CX, CY, 1.8 * KM, -Math.PI / 2, Math.PI * 1.5), N), half: resample([cm(-7.5, 0), cm(7.5, 0)], N),
+  t3: threeP(-1), b3: threeP(1), tk: keyP(-1), bk: keyP(1)
+};
+const FADE = [ // court lines that do not become the ball
+  resample([cm(-7.5, -14), cm(7.5, -14), cm(7.5, 14), cm(-7.5, 14), cm(-7.5, -14)], 200),
+  resample(arcP(...cm(0, -8.2), 1.8 * KM, 0, Math.PI), 60), resample(arcP(...cm(0, 8.2), 1.8 * KM, Math.PI, Math.PI * 2), 60),
+  resample([cm(-0.9, -12.8), cm(0.9, -12.8)], 8), resample([cm(-0.9, 12.8), cm(0.9, 12.8)], 8),
+  resample(arcP(...cm(0, -12.425), .225 * KM, 0, Math.PI * 2), 24), resample(arcP(...cm(0, 12.425), .225 * KM, 0, Math.PI * 2), 24)
+];
+const MK = 620, MKK = MK / 200, ZF = 84 * MKK / (1.8 * KM);   // hero mark size; zoom that makes the centre circle the rim
+const TGT = { centre: toS(G.rim, CX, CY, MKK), half: toS(G.eq, CX, CY, MKK), t3: toS(G.sl, CX, CY, MKK).reverse(), b3: toS(G.sr, CX, CY, MKK).reverse(), tk: toS(G.vt, CX, CY, MKK), bk: toS(G.vb, CX, CY, MKK) };
+const DRAW = { centre: [2.3, 2.85], half: [2.1, 2.5], t3: [2.55, 3.2], b3: [2.6, 3.25], tk: [2.45, 2.95], bk: [2.5, 3.0] };
+const MORPH = { centre: [3.65, 4.45], half: [3.7, 4.5], t3: [3.78, 4.62], b3: [3.78, 4.62], tk: [3.9, 4.7], bk: [3.9, 4.7] };
+function zoomP(p, z) { return p.map(q => [CX + (q[0] - CX) * z, CY + (q[1] - CY) * z]); }
+function sCourt(t) {
+  fill(C.bk);
+  const z0 = lerp(.9, 1, E.o3(seg(t, 2, 3.6))), zm = E.io3(seg(t, 3.6, 4.45)), z = z0 * lerp(1, ZF, zm);
+  // court lines that fly past and fade
+  const fa = 1 - seg(t, 3.7, 4.15);
+  FADE.forEach((p, i) => poly(zoomP(p, z), 2, C.ash, E.o3(seg(t, 2 + i * .08, 2.7 + i * .08)), fa * .85));
+  // dimension labels
+  const la = seg(t, 2.8, 3.05) * (1 - seg(t, 3.55, 3.75));
+  if (la > 0) {
+    x.save(); x.translate(CX - 7.5 * KM * z - 26, CY); x.rotate(-Math.PI / 2); txt('28.00 M', 0, 0, { size: 20, col: C.ash, a: la, align: 'center', ls: 2 }); x.restore();
+    txt('15.00 M', CX, CY - 14 * KM * z - 18, { size: 20, col: C.ash, a: la, align: 'center', ls: 2 });
+    txt('R 1.80', CX + 1.8 * KM * z + 14, CY - 1.8 * KM * z * .7, { size: 20, col: C.ash, a: la, ls: 1 });
+    txt('R 6.75', CX + 4.9 * KM * z, CY - 5.0 * KM * z, { size: 20, col: C.ash, a: la, ls: 1 });
+    txt('FIBA  ·  FULL COURT  ·  TOP VIEW', CX, CY + 14 * KM * z + 44, { size: 20, col: C.ash, a: la, align: 'center', ls: 2 });
+  }
+  // the lines that become the ball
+  const lw = lerp(2, 7, seg(t, 4.2, 4.95));
+  for (const key of Object.keys(COURT)) {
+    const d = E.o3(seg(t, ...DRAW[key])), m = E.io3(seg(t, ...MORPH[key]));
+    const src = zoomP(COURT[key], z), tg = TGT[key], swirl = key === 't3' || key === 'b3';
+    const pts = src.map((q, i) => {
+      if (!swirl) return [lerp(q[0], tg[i][0], m), lerp(q[1], tg[i][1], m)];
+      const a0 = Math.atan2(q[1] - CY, q[0] - CX), r0 = Math.hypot(q[0] - CX, q[1] - CY), a1 = Math.atan2(tg[i][1] - CY, tg[i][0] - CX), r1 = Math.hypot(tg[i][0] - CX, tg[i][1] - CY);
+      let d = a1 - a0 + Math.PI / 2; d = d - 2 * Math.PI * Math.floor((d + Math.PI) / (2 * Math.PI)); d -= Math.PI / 2;   // about a quarter turn, same way for every point
+      const a = a0 + d * m, r = lerp(r0, r1, m); return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+    });
+    const col = m > 0 ? mixC(C.ash, C.white, m) : C.ash;
+    if (key === 'half' && t >= 4.75) continue;
+    poly(pts, lerp(2, lw, m), col, d, .9 + .1 * m, key === 'centre' ? 'butt' : 'round');
+  }
+  if (t >= 4.75) P1(CX, CY, MK, { rim: lw / MKK, seam: lw / MKK, psw: lw / MKK, amp: 0, f: { pulse: 0 } });
+  // lock ticks: a small red square where each line lands
+  [['centre', 4.45, [100, 16]], ['t3', 4.62, [56, 100]], ['b3', 4.62, [144, 100]], ['tk', 4.7, [100, 37]], ['bk', 4.7, [100, 163]]].forEach(([k, tl, u]) => {
+    const a = seg(t, tl, tl + .05) * (1 - seg(t, tl + .25, tl + .45)); handle(CX + (u[0] - 100) * MKK, CY + (u[1] - 100) * MKK, a);
+  });
+  // the red line resting on the halfway line, then gathering into the crossbar
+  const g = E.io3(seg(t, 3.8, 4.75));
+  const xa = lerp(0, CX - 42 * MKK, g), xb = lerp(W, CX + 42 * MKK, g);
+  x.save(); x.shadowColor = C.red; x.shadowBlur = 16; poly([[xa, CY], [xb, CY]], lerp(3.5, lw, g), C.red, 1, .9, 'butt'); x.restore();
+}
+function mixC(h1, h2, t) { const a = parseInt(h1.slice(1), 16), b = parseInt(h2.slice(1), 16); const m = s => Math.round(lerp((a >> s) & 255, (b >> s) & 255, t)); return `rgb(${m(16)},${m(8)},${m(0)})`; }
+
+/* ---------------- 4. the pulse (5 - 6.5 s) ---------------- */
+function sBeat(t) {
+  fill(C.bk);
+  const hit = seg(t, 5.0, 5.9);
+  x.save(); x.globalAlpha = .16 * (1 - E.o2(seg(t, 5.0, 5.5))); x.fillStyle = C.red; x.fillRect(0, 0, W, H); x.restore();   // red flash on the drop
+  x.save(); cam(lerp(1, 1.035, E.o2(seg(t, 5, 7))));
+  // shock ring (the bounce)
+  const rr = lerp(84 * MKK, 760, E.o3(hit)); x.save(); x.globalAlpha = .55 * (1 - hit); x.strokeStyle = C.ash; x.lineWidth = 2; x.beginPath(); x.arc(CX, CY, rr, 0, Math.PI * 2); x.stroke(); x.restore();
+  const amp = t < 5 ? 0 : E.oB(seg(t, 5.0, 5.24)), w = lerp(7 / MKK, 9, E.o3(seg(t, 5.05, 5.6)));
+  // afterglow echoes of the spike
+  for (let e = 3; e >= 1; e--) { const te = t - e * .035; if (te > 5) P1(CX, CY, MK, { rim: 0, seam: 0, psw: w, amp: E.oB(seg(te, 5.0, 5.24)), a: .12 * (4 - e) * (1 - hit), f: { rim: 0, seam: 0, vert: 0, eq: 0 } }); }
+  P1(CX, CY, MK, { rim: w, seam: w, psw: w, amp, glow: 46 * (1 - E.o2(hit)) + 6 });
+  // spec labels
+  const la = seg(t, 5.45, 5.75) * (1 - seg(t, 6.7, 6.95)), k = MKK;
+  leader(CX + 84 * k * Math.cos(-.8), CY + 84 * k * Math.sin(-.8), CX + 300, CY - 330, la, 'RIM  Ø168 · 9');
+  leader(CX + (54 - 100) * k, CY + (131 - 100) * k, CX - 300, CY + 300, la, 'SEAM 9 · THE H', 'right');
+  leader(CX + (100 - 100) * k, CY + 28 * k, CX + 120, CY + 400, la, 'PULSE 9 · 120 BPM');
+  txt('B1 PREMIUM  ·  P1 REFINED', CX, CY - 400, { size: 24, col: C.ink, a: la, align: 'center', ls: 3 });
+  x.restore();
+}
+
+/* ---------------- 5. the name (6.5 - 9 s) ---------------- */
+const WS = 880 / WD.W, WOX = CX - WD.W * WS / 2, WOY = CY - WD.ball.cy * WS;
+function sName(t) {
+  fill(C.bk);
+  const mv = E.io5(seg(t, 7.0, 7.85)), extra = .32 * (1 - E.o3(seg(t, 7.6, 9.0)));
+  const rev = i => seg(t, 7.55 + i * .1, 8.0 + i * .1);
+  const b = word(WOX, WOY, WS, { rev, extra });
+  const B = WD.ball, bs = B.s * WS * 200;
+  P1(lerp(CX, b.cx, mv), lerp(CY, b.cy, mv), lerp(MK, b.size, mv), { rim: lerp(9, B.rim, mv), seam: lerp(9, B.seam, mv), psw: lerp(9, B.pulse, mv), amp: 1 + .18 * (1 - seg(t, 9.5, 9.7)) * seg(t, 9.5, 9.52), glow: 8 * (1 - mv) });
+  const la = seg(t, 8.5, 8.8);
+  txt('OUTFIT LIGHT  ·  TRACK +160  ·  THE BALL IS THE O', CX, WOY + (WD.base + 70) * WS, { size: 20, col: C.ash, a: la, align: 'center', ls: 2 });
+}
+
+/* ---------------- 6. the system: one cut per beat (9 - 13 s) ---------------- */
+function tee(cx, cy, s, col) { // a plain T-shirt silhouette
+  x.save(); x.translate(cx, cy); x.scale(s, s); x.fillStyle = col; x.beginPath();
+  x.moveTo(-120, -300); x.quadraticCurveTo(0, -250, 120, -300); x.lineTo(330, -210); x.lineTo(270, -40); x.lineTo(200, -80); x.lineTo(205, 330);
+  x.lineTo(-205, 330); x.lineTo(-200, -80); x.lineTo(-270, -40); x.lineTo(-330, -210); x.closePath(); x.fill();
+  x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 6; x.beginPath(); x.moveTo(-120, -300); x.quadraticCurveTo(0, -215, 120, -300); x.stroke(); x.restore();
+}
+function sSystem(t) {
+  const j = Math.min(6, Math.floor((t - 10) / .5)), i = [0, 1, 2, 3, 4, 6, 7][j], tl = (t - 10) - j * .5, z = lerp(1.045, 1, E.o3(tl / .5));
+  const beat = 1 + .14 * (1 - seg(tl, 0, .14)), dark = i === 1 || i === 4;
+  x.save(); cam(z);
+  if (i === 0) { img(IMG.spot); P1(CX, CY - 40, 360, { amp: beat }); txt('P1  REFINED  ·  PRIMARY', CX, CY + 250, { size: 22, col: C.ink, align: 'center', ls: 3 }); }
+  if (i === 1) { fill(C.paper); P1(CX, CY - 40, 360, { ink: C.bk, amp: beat }); txt('P1  ON PAPER', CX, CY + 250, { size: 22, col: '#1a1a1b', align: 'center', ls: 3 }); }
+  if (i === 2) { fill(C.bk); P3(CX, CY - 40, 360, { amp: beat }); txt('P3  SOLID  ·  SMALL SIZES', CX, CY + 250, { size: 22, col: C.ink, align: 'center', ls: 3 }); }
+  if (i === 3) {
+    fill(C.bk); const L = [[220, 'P1', 230], [120, 'P1', 170], [64, 'P3', 64], [40, 'P3', 40], [24, 'P3', 24]]; let px = 110;
+    L.forEach(([s, m, d]) => { const cx = px + s / 2; (m === 'P1' ? P1 : P3)(cx, CY, s, { amp: beat }); txt(`${m} ${s}`, cx, CY + 175, { size: 19, col: C.ash, align: 'center', ls: 1 }); px += s + 70; });
+    txt('P1 DOWN TO 64 PX  ·  P3 BELOW', CX, CY - 220, { size: 22, col: C.ink, align: 'center', ls: 3 });
+  }
+  if (i === 4) {
+    fill(C.paper); const ay = CY - 300;
+    x.save(); x.fillStyle = C.bk; x.beginPath(); x.arc(CX, ay, 150, 0, Math.PI * 2); x.fill(); x.restore(); P3(CX, ay, 210, { amp: beat });
+    txt('HOOPLIFE', CX, ay + 230, { size: 40, w: 500, col: '#111', align: 'center', ls: 6 });
+    txt('ONE COURT. ONE FAMILY.  ·  CHENNAI', CX, ay + 278, { size: 21, col: '#55534f', align: 'center', ls: 2 });
+    x.save(); x.fillStyle = '#111'; x.beginPath(); x.roundRect(CX - 300, ay + 320, 290, 64, 12); x.fill(); x.strokeStyle = '#111'; x.lineWidth = 2; x.beginPath(); x.roundRect(CX + 10, ay + 320, 290, 64, 12); x.stroke(); x.restore();
+    txt('JOIN THE RUN', CX - 155, ay + 361, { size: 20, w: 500, col: C.paper, align: 'center', ls: 2 }); txt('COURTS', CX + 155, ay + 361, { size: 20, w: 500, col: '#111', align: 'center', ls: 2 });
+    for (let k = 0; k < 6; k++) { const gx = CX - 310 + (k % 3) * 210, gy = ay + 430 + Math.floor(k / 3) * 210; x.save(); x.fillStyle = [C.bk, C.red, '#2a2a2b', '#cfccc6', C.bk, '#5b1418'][k]; x.fillRect(gx, gy, 200, 200); x.restore(); if (k === 0 || k === 4) P1(gx + 100, gy + 100, 70, { amp: beat }); if (k === 1) P3(gx + 100, gy + 100, 70, { ink: C.white, red: C.bk }); }
+    txt('PROFILE  ·  P3 AVATAR', CX, H - 240, { size: 22, col: '#1a1a1b', align: 'center', ls: 3 });
+  }
+  if (i === 5) {
+    fill('#151413'); for (let k = 0; k < 26; k++) { x.save(); x.globalAlpha = .05; x.fillStyle = k % 2 ? '#3a2a20' : '#000'; x.fillRect(0, 420 + k * 46, W, 46); x.restore(); }
+    x.save(); x.translate(CX, CY + 80); x.scale(1, .42);
+    x.strokeStyle = 'rgba(237,235,231,.85)'; x.lineWidth = 9; x.beginPath(); x.arc(0, 0, 330, 0, Math.PI * 2); x.stroke();
+    x.beginPath(); x.moveTo(-1400, 0); x.lineTo(-330, 0); x.moveTo(330, 0); x.lineTo(1400, 0); x.stroke();
+    x.globalAlpha = .9; x.translate(-CX, -(CY + 80)); P1(CX, CY + 80, 520, { amp: beat }); x.restore();
+    txt('CENTRE COURT  ·  PAINTED', CX, CY - 330, { size: 22, col: C.ink, align: 'center', ls: 3 });
+  }
+  if (i === 6) { img(IMG.bands); tee(CX, CY + 40, 1.25, '#0d0d0e'); P1(CX - 145, CY - 165, 96, { amp: beat }); txt('JERSEY  ·  LEFT CHEST', CX, CY - 520, { size: 22, col: C.ink, align: 'center', ls: 3 }); }
+  if (i === 7) { img(IMG.door); P1(CX, CY - 30, 150, { amp: beat }); txt('ONE COURT.  ONE FAMILY.', CX, CY + 130, { size: 22, col: C.ink, align: 'center', ls: 3 }); }
+  x.restore();
+  return dark;
+}
+
+/* ---------------- 7. one family (13 - 16 s) ---------------- */
+const GRID = []; { const cols = 7, rows = 13, sp = 138; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const gx = CX + (c - (cols - 1) / 2) * sp, gy = CY + (r - (rows - 1) / 2) * sp; GRID.push({ gx, gy, d: Math.hypot(gx - CX, gy - CY), k: c * rows + r }); } }
+function sFamily(t) {
+  fill(C.bk);
+  const cE = E.io3(seg(t, 18.25, 18.95));
+  GRID.forEach(g => {
+    const app = E.oB(seg(t, 15.5 + g.d / 2600, 15.85 + g.d / 2600));
+    const wave = (t - 16.0) * 1500, near = Math.exp(-(((g.d - wave) / 120) ** 2)), wave2 = (t - 17.0) * 1500, near2 = Math.exp(-(((g.d - wave2) / 120) ** 2));
+    const nn = Math.max(near, near2), s = 92 * app * (1 + .16 * nn) * (1 - cE * .82);
+    const px = lerp(g.gx, CX + (g.k / (GRID.length - 1) - .5) * 1180, cE), py = lerp(g.gy, CY, cE);
+    P3(px, py, s, { amp: 1 + .3 * nn, ink: nn > .5 ? C.white : '#d9d6d0', a: (.55 + .45 * nn) * (1 - seg(t, 18.7, 18.95)) });
+  });
+  const words = [[16.0, 'EVERY DRIBBLE.'], [17.0, 'EVERY HEARTBEAT.'], [17.75, 'ONE FAMILY.']];
+  words.forEach(([t0, s], k) => {
+    const a = seg(t, t0, t0 + .08) * (k < 2 ? 1 - seg(t, t0 + (k ? .7 : .9), t0 + (k ? .75 : .95)) : 1 - seg(t, 18.45, 18.6)); if (a <= 0) return;
+    x.save(); x.globalAlpha = a * .92; x.fillStyle = C.bk; x.fillRect(0, CY - 85, W, 170); x.restore();
+    txt(s, CX, CY + 26, { size: 76, w: 300, fam: 'Outfit', col: k === 2 ? C.white : C.ink, a, align: 'center', ls: 10 });
+  });
+  const la = seg(t, 18.55, 18.8), sh = 1 - seg(t, 18.8, 19.0);
+  if (la > 0) { x.save(); x.shadowColor = C.red; x.shadowBlur = 18; poly([[CX - 600 * sh, CY], [CX + 600 * sh, CY]], 5, C.red, 1, la, 'butt'); x.restore(); }
+}
+
+/* ---------------- 8. resolve (16 - 20 s) ---------------- */
+function sResolve(t) {
+  fill(C.bk); img(IMG.door, E.o2(seg(t, 19.0, 20.4)) * (.35 + .65 * seg(t, 20.9, 21.2)), lerp(1.06, 1, E.o3(seg(t, 19, 25))));
+  x.save(); cam(lerp(1, 1.03, E.io3(seg(t, 19, 25))));
+  const up = E.io5(seg(t, 22.3, 23.0)), my = lerp(CY, CY - 210, up), ms = lerp(330, 250, up);
+  const amp = t < 21.0 ? 0 : t < 22.0 ? E.oB(seg(t, 21.0, 21.2)) : 1 + .22 * Math.sin(Math.PI * seg(t, 22.0, 22.2));
+  const glow = t < 21.0 ? 4 : 34 * (1 - seg(t, 21.0, 21.9)) + 20 * Math.sin(Math.PI * seg(t, 22.0, 22.45)) + 4;
+  if (t >= 21.0 && t < 21.6) { x.save(); x.globalAlpha = .14 * (1 - seg(t, 21.0, 21.6)); x.fillStyle = C.red; x.fillRect(0, 0, W, H); x.restore(); }
+  P1(CX, my, ms, { amp, glow, f: { rim: E.io3(seg(t, 19.1, 20.4)), seam: E.io3(seg(t, 19.6, 20.6)), vert: E.io3(seg(t, 20.0, 20.7)), eq: 1, pulse: 1 } });
+  const ws = 600 / WD.W, wy = CY + 70, wa = seg(t, 22.6, 23.1);
+  const b = word(CX - WD.W * ws / 2, wy - WD.top * ws, ws, { rev: i => seg(t, 22.6 + i * .06, 23.0 + i * .06), a: 1 });
+  P1(b.cx, b.cy, b.size, { rim: WD.ball.rim, seam: WD.ball.seam, psw: WD.ball.pulse, a: wa });
+  txt('ONE COURT.  ONE FAMILY.', CX, wy + (WD.cap + 90) * ws + 40, { size: 24, col: C.ink, a: seg(t, 23.2, 23.6), align: 'center', ls: 5 });
+  x.restore();
+}
+
+/* ---------------- 10. the stamp on the song's re-entry (25 - 26) ---------------- */
+function sStamp(t) {
+  fill(C.bk); const u = t - 25, b = 1 + .2 * (1 - seg(u, 0, .12)) + .14 * (1 - seg(u, .5, .62)) * (u >= .5);
+  x.save(); x.globalAlpha = .2 * (1 - seg(u, 0, .25)); x.fillStyle = C.red; x.fillRect(0, 0, W, H); x.restore();
+  P3(CX, CY - 30, 300 * (1 + .03 * (1 - seg(u, 0, .2))), { amp: b });
+  txt('HOOPLIFE  ·  CHENNAI', CX, CY + 190, { size: 24, col: C.ink, align: 'center', ls: 6, a: seg(u, .05, .2) });
+}
+
+/* ---------------- frame ---------------- */
+function render(t) {
+  t = cl(t, 0, DUR - 1e-4);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; x.shadowBlur = 0;
+  let paper = false;
+  if (t < 2.0) sPulse(t);
+  else if (t < 5.0) { sCourt(t); if (t < 2.25) { x.save(); x.globalAlpha = 1 - seg(t, 2.0, 2.25); sPulse(Math.min(t, 1.999), true); x.restore(); } }
+  else if (t < 7.0) sBeat(t);
+  else if (t < 10.0) sName(t);
+  else if (t < 13.5) paper = sSystem(t);
+  else if (t < 15.5) sCentre(t);
+  else if (t < 19.0) sFamily(t);
+  else if (t < 25.0) sResolve(t);
+  else sStamp(t);
+  grain(t, paper ? .05 : .075); vignette(paper ? .12 : .5);
+  if (t < 19.4) corners(t, seg(t, .4, .9) * (1 - seg(t, 19, 19.4)), paper, false);
+  else if (t < 25) corners(t, seg(t, 23.3, 23.8), false, true);
+}
+
+/* ---------------- boot ---------------- */
+const load = s => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing ' + s)); i.src = s; });
+(async () => {
+  [IMG.door, IMG.spot, IMG.bands] = await Promise.all(['img/bg_door.png', 'img/bg_spot.png', 'img/bg_bands.png'].map(load));
+  await Promise.all(['400 22px JBM', '500 22px JBM', '300 40px Outfit'].map(f => document.fonts.load(f)));
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 6; k++) { const c = document.createElement('canvas'); c.width = 540; c.height = 960; const g = c.getContext('2d'), d = g.createImageData(540, 960);
+    for (let i = 0; i < d.data.length; i += 4) { const v = rnd() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); GR.push(c); }
+  FLOOR.init();
+  window.__render = render; window.__dur = DUR; window.__built = true;
+  if (REC) { render(+Q.get('t') || 0); return; }
+  const st = document.getElementById('st'), fit = () => { const s = Math.min(innerWidth / W, (innerHeight - 40) / H); st.style.transform = `scale(${s})`; }; fit(); addEventListener('resize', fit);
+  const sc = document.getElementById('sc'), tt = document.getElementById('tt'), pp = document.getElementById('pp');
+  let T0 = performance.now() - (parseFloat(Q.get('t')) || 0) * 1000, playing = !Q.has('t');
+  pp.onclick = () => { playing = !playing; pp.textContent = playing ? 'pause' : 'play'; T0 = performance.now() - sc.value * 1000; };
+  sc.oninput = () => { T0 = performance.now() - sc.value * 1000; if (!playing) { render(+sc.value); tt.textContent = (+sc.value).toFixed(2); } };
+  const loop = () => { if (playing) { const t = ((performance.now() - T0) / 1000) % DUR; render(t); sc.value = t; tt.textContent = t.toFixed(2); } requestAnimationFrame(loop); };
+  if (!playing) { render(+Q.get('t')); sc.value = Q.get('t'); pp.textContent = 'play'; }
+  loop();
+})().catch(e => { console.error('boot failed', e); document.body.insertAdjacentHTML('beforeend', `<pre style="color:#f88;position:fixed;top:0">${e}</pre>`); });
+</script>
+</body>
+</html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HoopLife · Live identity prototype</title>
+<meta name="description" content="Prototype: the HoopLife identity takes its colour from each game's court, and the page moves to your dribble.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0B0B0C;--bone:#EDEBE7;--ash:#8A8D91;--live:#fb5a3d;--hit:0;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--bone);overflow:hidden;font-family:"JetBrains Mono",ui-monospace,monospace;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none}
+#stage{position:fixed;inset:0}
+#glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 55% at var(--bx,72%) var(--by,52%),color-mix(in srgb,var(--live) 60%,transparent),transparent 70%);opacity:calc(.22 + var(--hit)*.4)}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* header */
+header{position:fixed;z-index:10;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:clamp(14px,2.2vw,28px) clamp(16px,3vw,40px)}
+.logo{display:flex;align-items:center;gap:10px;font:700 13px "JetBrains Mono";letter-spacing:.18em;text-transform:uppercase}
+.logo svg{width:30px;height:30px}
+.games{display:flex;gap:6px}
+.chip{display:flex;align-items:center;gap:9px;font:700 11px "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--ash);padding:9px 13px;border:1px solid rgba(237,235,231,.16);background:rgba(11,11,12,.55);backdrop-filter:blur(8px);cursor:pointer;transition:.3s}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c,#444);box-shadow:0 0 0 0 var(--c)}
+.chip[aria-pressed=true]{color:var(--bone);border-color:var(--live)}
+.chip[aria-pressed=true] i{box-shadow:0 0 14px 2px var(--c)}
+.chip.pend i{background:conic-gradient(#fb5a3d,#f2c94c,#4da3f0,#9b6bff,#fb5a3d);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* headline */
+.copy{position:fixed;z-index:5;mix-blend-mode:normal;left:clamp(16px,4vw,64px);bottom:clamp(120px,19vh,190px);max-width:min(62vw,860px);pointer-events:none}
+.tag{max-width:min(90vw,520px);line-height:1.5;font:700 11px "JetBrains Mono";letter-spacing:.2em;text-transform:uppercase;color:var(--live);margin-bottom:clamp(10px,2vh,22px)}
+h1{font:400 clamp(60px,12.4vw,210px)/.84 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:-.005em}
+h1 .ln{display:block;white-space:nowrap}
+h1 .l{display:inline-block;will-change:transform}
+h1 .l2{color:var(--live)}
+.sub{margin-top:clamp(14px,2.4vh,26px);font:italic 400 clamp(22px,2.6vw,38px)/1.05 "Instrument Serif",Georgia,serif;color:var(--bone)}
+.sub span{color:var(--ash)}
+/* ball */
+#ball{position:fixed;z-index:3;left:0;top:0;width:var(--bs,220px);height:var(--bs,220px);pointer-events:none;will-change:transform}
+#ball svg{width:100%;height:100%;display:block;overflow:visible}
+#shadow{position:fixed;z-index:4;left:0;top:0;height:14px;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent);pointer-events:none}
+/* data + sample */
+.meta{position:fixed;z-index:8;right:clamp(16px,3vw,40px);top:clamp(70px,10vh,96px);text-align:right;font:500 11px/1.9 "JetBrains Mono";letter-spacing:.14em;text-transform:uppercase;color:var(--ash)}
+.meta b{color:var(--bone);font-weight:700}
+.meta .big{display:block;font:400 clamp(42px,5vw,72px)/1 Anton;color:var(--live);letter-spacing:0;margin-top:6px}
+.sample{position:fixed;z-index:8;right:clamp(16px,3vw,40px);bottom:clamp(18px,3vh,34px);width:min(250px,42vw);border:1px solid rgba(237,235,231,.16);background:rgba(11,11,12,.7);backdrop-filter:blur(8px)}
+.sample .ph{position:relative;height:84px;background:#111 center/cover}
+.sample .ph:after{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:1px solid var(--bone);border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.sample .row{display:flex;align-items:center;justify-content:space-between;padding:9px 11px;font:700 10px "JetBrains Mono";letter-spacing:.14em;text-transform:uppercase;color:var(--ash)}
+.dots{display:flex;gap:5px}.dots i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+.dots i.live{outline:2px solid var(--bone);outline-offset:1px}
+.hint{position:fixed;z-index:9;left:50%;bottom:clamp(18px,3vh,32px);transform:translateX(-50%);font:700 11px "JetBrains Mono";letter-spacing:.22em;text-transform:uppercase;color:var(--bone);display:flex;align-items:center;gap:12px;padding:12px 18px;border:1px solid rgba(237,235,231,.2);background:rgba(11,11,12,.6);backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap}
+.hint i{width:9px;height:9px;border-radius:50%;background:var(--live);animation:pl 1s infinite}
+@keyframes pl{50%{transform:scale(.4);opacity:.4}}
+.mute{position:fixed;z-index:9;left:clamp(16px,3vw,40px);bottom:clamp(18px,3vh,32px);font:700 11px "JetBrains Mono";letter-spacing:.16em;text-transform:uppercase;color:var(--ash);background:none;border:0;cursor:pointer;padding:12px 0}
+.mute:hover{color:var(--bone)}
+.tmark{position:fixed;z-index:9;left:50%;top:clamp(70px,10vh,92px);transform:translateX(-50%);font:700 10px "JetBrains Mono";letter-spacing:.2em;text-transform:uppercase;color:var(--ash);text-align:center;pointer-events:none;opacity:.8}
+.tmark b{color:var(--bone)}
+@media(max-width:820px){
+ header{flex-wrap:wrap;gap:10px}.chip{padding:8px 10px;font-size:10px}.chip span{display:none}.chip[aria-pressed=true] span{display:inline}
+ .copy{max-width:94vw;bottom:clamp(150px,24vh,210px)}
+ h1{font-size:clamp(54px,17vw,120px)}
+ .meta{top:112px;bottom:auto;right:16px}.meta>div{display:none}.meta .big{font-size:46px;margin-top:0}
+ .sample{display:none}.tmark{display:none}.hint{padding:11px 14px;font-size:10px}.mute{display:none}
+}
+@media(prefers-reduced-motion:reduce){.hint i,.chip.pend i{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage">
+ <div id="glow"></div>
+ <canvas id="fx"></canvas>
+ <div id="shadow"></div>
+ <div id="ball"><svg id="ballsvg" viewBox="-10 -10 220 220" aria-hidden="true"><circle cx="100" cy="100" r="92" fill="#0B0B0C"/><g fill="none" stroke="#EDEBE7" stroke-width="7" stroke-linecap="round"><circle cx="100" cy="100" r="92"/><path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M12,100 H58 M142,100 H188 M100,10 V60 M100,140 V190"/></g><polyline id="beat" points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="var(--live)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+</div>
+<div class="grain"></div>
+
+<header>
+ <div class="logo"><svg viewBox="-10 -10 220 220"><g fill="none" stroke="#EDEBE7" stroke-width="10" stroke-linecap="round"><circle cx="100" cy="100" r="92"/><path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M12,100 H58 M142,100 H188 M100,10 V60 M100,140 V190"/></g><polyline points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="var(--live)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>HoopLife</div>
+ <div class="games" id="games" role="group" aria-label="Choose a game"></div>
+</header>
+
+<div class="tmark" id="tmark"></div>
+
+<div class="copy">
+ <div class="tag" id="tag">Game 02 · Pallavaram</div>
+ <h1 id="h1"><span class="ln">One court.</span><span class="ln l2">One family.</span></h1>
+ <p class="sub">Free for everyone. <span>Boys &amp; girls. Sun 6 Dec, Sholinganallur.</span></p>
+</div>
+
+<div id="meta" class="meta"><div>Game <b id="mGame">02</b></div><div>Tempo <b id="mBpm">104</b> BPM</div><div>Dribbles <b id="mCount">0</b></div><div>Colour <b id="mHex">#FB5A3D</b></div><span class="big" id="mBig">104</span></div>
+
+<div class="sample" id="sample"><div class="ph" id="sph"></div><div class="row"><span id="sLabel">Sampled from the court</span><div class="dots" id="sdots"></div></div></div>
+
+<button class="hint" id="hint" type="button"><i></i><span id="hintTxt">Tap or press space to dribble</span></button>
+<button class="mute" id="mute" type="button">Sound on</button>
+
+<script>
+(function(){
+"use strict";
+var $=function(i){return document.getElementById(i)};
+var GAMES=[
+ {id:"01",name:"Rooftop · Diwali",short:"Game 01",place:"Rooftop",date:"Diwali",hue:207,img:"assets/ev1-floor.jpg",dots:["#7d9bb2","#64728b","#9bb2c7","#464351","#6c8aa2"],bpm:96},
+ {id:"02",name:"Pallavaram · 22 Nov",short:"Game 02",place:"Pallavaram",date:"22 Nov",hue:9,img:"assets/ev2-floor.jpg",dots:["#897b6c","#94a3b3","#353a3c","#616d5e","#614945"],bpm:104},
+ {id:"03",name:"Sholinganallur · Sun 6 Dec",short:"Next game",place:"Sholinganallur",date:"Sun 6 Dec",pending:true,bpm:112}
+];
+/* the rule of the system: take the HUE from the court, then fix saturation + lightness so every game is vivid on black */
+function hsl(h,s,l){h=((h%360)+360)%360;s/=100;l/=100;var a=s*Math.min(l,1-l),f=function(n){var k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1))};return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]}
+function hex(c){return"#"+c.map(function(v){return("0"+v.toString(16)).slice(-2)}).join("").toUpperCase()}
+var root=document.documentElement,cur=1,hueNow=GAMES[1].hue,hueTo=hueNow,pendHue=0;
+/* header chips */
+var gEl=$("games");GAMES.forEach(function(g,i){var b=document.createElement("button");b.className="chip"+(g.pending?" pend":"");b.type="button";b.setAttribute("aria-pressed",i===cur);
+ b.innerHTML='<i></i><span>'+g.short+' · '+g.place+'</span>';b.addEventListener("click",function(e){e.stopPropagation();pick(i)});gEl.appendChild(b);g.el=b});
+function pick(i){cur=i;var g=GAMES[i];GAMES.forEach(function(x,k){x.el.setAttribute("aria-pressed",k===i)});
+ if(!g.pending)hueTo=g.hue;bpm=g.bpm;$("mGame").textContent=g.id;$("tag").textContent=g.pending?"Next game · "+g.place+" · colour unlocks after we play":g.short+" · "+g.place;
+ $("tmark").innerHTML=g.pending?'<b>Colour pending</b><br>the court decides after the game':'<b>'+g.name+'</b><br>hue '+g.hue+'° sampled from the court';
+ var ph=$("sph"),dots=$("sdots");dots.innerHTML="";
+ if(g.pending){ph.style.backgroundImage="linear-gradient(90deg,#fb5a3d,#f2c94c,#4da3f0,#9b6bff,#fb5a3d)";$("sLabel").textContent="Sampled after the game"}
+ else{ph.style.backgroundImage="url("+g.img+")";$("sLabel").textContent="Sampled from the court";g.dots.forEach(function(c){var d=document.createElement("i");d.style.background=c;dots.appendChild(d)});var l=document.createElement("i");l.className="live";l.id="liveDot";dots.appendChild(l)}
+ hit(1)}
+/* ---------- the dribble ---------- */
+var bpm=104,phase=0,last=performance.now(),count=0,H=0,hitAt=-9,W=innerWidth,Hh=innerHeight,floorY=0,ballS=220,bx=0,taps=[],audio=null,soundOn=true,started=false,reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+var ball=$("ball"),shadow=$("shadow"),cv=$("fx"),g2=cv.getContext("2d"),h1=$("h1"),letters=[];
+/* letters for the thump wave */
+Array.prototype.forEach.call(h1.querySelectorAll(".ln"),function(ln){var t=ln.textContent;ln.textContent="";for(var i=0;i<t.length;i++){var s=document.createElement("span");s.className="l";s.textContent=t[i]===" "?" ":t[i];ln.appendChild(s);letters.push(s)}});
+function size(){W=innerWidth;Hh=innerHeight;var dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=Hh*dpr;g2.setTransform(dpr,0,0,dpr,0,0);
+ var mobile=W<820;ballS=mobile?Math.min(W*.5,200):Math.min(Math.max(W*.19,170),300);floorY=Hh-(mobile?130:Hh*.16);bx=mobile?W*.64:W*.74;ball.style.setProperty("--bs",ballS+"px");
+ root.style.setProperty("--bx",(bx/W*100)+"%")}
+addEventListener("resize",size);size();
+/* sound: a synthesised thump, only after the first tap (browsers block earlier) */
+function thump(strength){if(!soundOn)return;try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();var a=audio;if(a.state==="suspended")a.resume();var t=a.currentTime,o=a.createOscillator(),gn=a.createGain();
+ o.type="sine";o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(48,t+.14);gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(.7*strength,t+.008);gn.gain.exponentialRampToValueAtTime(.0001,t+.26);o.connect(gn).connect(a.destination);o.start(t);o.stop(t+.3);
+ var nb=a.createBuffer(1,a.sampleRate*.05,a.sampleRate),d=nb.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);var ns=a.createBufferSource(),ng=a.createGain();ns.buffer=nb;ng.gain.value=.16*strength;ns.connect(ng).connect(a.destination);ns.start(t)}catch(e){}}
+var hits=[];
+function hit(strength){hitAt=performance.now();H=strength;hits.push({t:performance.now(),a:strength,x:bx});if(hits.length>6)hits.shift();count++;$("mCount").textContent=count;thump(strength)}
+function tap(e){if(e&&e.target&&e.target.closest&&e.target.closest(".chip,.mute"))return;var now=performance.now();started=true;$("hintTxt").textContent="Keep tapping to set the tempo";
+ taps.push(now);if(taps.length>5)taps.shift();if(taps.length>=3){var s=0;for(var i=1;i<taps.length;i++)s+=taps[i]-taps[i-1];var iv=s/(taps.length-1);if(iv>260&&iv<1100)bpm=Math.round(60000/iv*.5*2)}
+ phase=0;hit(1.0)}
+addEventListener("pointerdown",tap);addEventListener("keydown",function(e){if(e.code==="Space"||e.key==="Enter"){e.preventDefault();if(!e.repeat)tap()}});
+$("mute").addEventListener("click",function(e){e.stopPropagation();soundOn=!soundOn;$("mute").textContent=soundOn?"Sound on":"Sound off"});
+/* ECG grammar of the B1 heartbeat: flat, small bump, tall spike, deep spike, small bump, flat */
+var ECG=[[-1,0],[-.6,0],[-.5,-.12],[-.4,0],[-.22,0],[-.1,-1],[.02,.8],[.12,0],[.3,0],[.4,-.14],[.5,0],[1,0]];
+function frame(now){requestAnimationFrame(frame);var dt=Math.min(.05,(now-last)/1000);last=now;
+ /* hue easing toward the picked game; the pending game cycles the whole wheel until the court is known */
+ if(GAMES[cur].pending){pendHue=(pendHue+dt*40)%360;hueTo=pendHue;hueNow=pendHue}else{var d=((hueTo-hueNow+540)%360)-180;hueNow+=d*Math.min(1,dt*5)}
+ var rgb=hsl(hueNow,92,60),hx=hex(rgb);root.style.setProperty("--live",hx);if($("mHex"))$("mHex").textContent=GAMES[cur].pending?"???":hx;var ld=$("liveDot");if(ld)ld.style.background=hx;
+ /* ball: bounce shape |cos|, tempo = bpm (one bounce per beat) */
+ if(!reduce||started){var beatsPerSec=bpm/60;var p0=phase;phase+=dt*beatsPerSec;if(Math.floor(phase)>Math.floor(p0)){hit(.8)}}
+ var p=phase%1;var up=Math.abs(Math.cos(Math.PI*(p+.5)));// 0 at floor contact, 1 at apex
+ var height=Math.min(1,Math.sin(Math.PI*p));var amp=Math.min(Hh*.5,Math.max(220,floorY-ballS-90));var by=floorY-ballS-amp*height;
+ var near=1-Math.min(1,height*9),sq=near*0.2*H0();var sx=1+sq,sy=1-sq*1.1;
+ ball.style.transform="translate("+(bx-ballS/2)+"px,"+by+"px) scale("+sx+","+sy+")";ball.style.transformOrigin="50% 100%";
+ var shw=ballS*(1.05-.5*height);shadow.style.width=shw+"px";shadow.style.opacity=.85-.6*height;shadow.style.transform="translate("+(bx-shw/2)+"px,"+(floorY-6)+"px)";
+ /* hit decay drives the whole page */
+ var age=(now-hitAt)/1000;var hv=Math.max(0,Math.exp(-age*7)*H);root.style.setProperty("--hit",hv.toFixed(3));root.style.setProperty("--by",((by+ballS/2)/Hh*100)+"%");
+ /* headline thump wave */
+ for(var i=0;i<letters.length;i++){var la=Math.max(0,1-((now-hitAt)/1000-i*.011)/.3);var o=Math.sin(la*Math.PI)*la;letters[i].style.transform=la>0?"translateY("+(o*-9)+"px) scale("+(1+o*.02)+")":"";}
+ /* floor line + heartbeat + ripples */
+ g2.clearRect(0,0,W,Hh);var live=getComputedStyle(root).getPropertyValue("--live").trim()||"#fb5a3d";
+ g2.lineWidth=1.5;g2.strokeStyle="rgba(237,235,231,.25)";g2.beginPath();g2.moveTo(0,floorY);g2.lineTo(W,floorY);g2.stroke();
+ for(var k=0;k<hits.length;k++){var h=hits[k],ag=(now-h.t)/1000;if(ag>1.4)continue;
+  g2.strokeStyle=live;g2.globalAlpha=Math.max(0,.55*(1-ag/1.4));g2.lineWidth=2;g2.beginPath();g2.ellipse(h.x,floorY,60+ag*Math.min(W,900)*.55,6+ag*40,0,0,6.283);g2.stroke();
+  g2.globalAlpha=Math.max(0,h.a*Math.exp(-ag*3.2));g2.lineWidth=3.2;g2.beginPath();var ww=Math.min(W*.16,200),aa=Math.min(90,Hh*.12)*h.a;for(var j=0;j<ECG.length;j++){var pt=ECG[j],xx=h.x+pt[0]*ww,yy=floorY+pt[1]*aa;if(j)g2.lineTo(xx,yy);else g2.moveTo(xx,yy)}g2.stroke();g2.globalAlpha=1}
+ /* the ball's own heartbeat bumps with each hit */
+ var bt=$("beat");bt.setAttribute("stroke-width",9+hv*5);
+ /* tempo readout */
+ $("mBpm").textContent=bpm;$("mBig").textContent=bpm}
+function H0(){return Math.max(0,Math.exp(-((performance.now()-hitAt)/1000)*10))*H}
+pick(1);requestAnimationFrame(frame);
+/* test hook */
+window.__hl={hit:function(){tap()},pick:pick,state:function(){return{bpm:bpm,count:count,hue:Math.round(hueNow),cur:cur,live:getComputedStyle(root).getPropertyValue("--live")}}};
+})();
+</script>
+</body>
+</html>

@@ -14,3 +14,7 @@ tools/skills/
 04_Reveal-3D/huashu/__pycache__/
 11_Draft/chk.js
 04_Reveal-3D/huashu/*.mp4
+
+# licensed music and large renders stay local
+01_Logos/**/reveal/music/
+01_Logos/**/reveal/out/
