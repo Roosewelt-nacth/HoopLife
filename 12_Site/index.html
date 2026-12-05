@@ -28,6 +28,7 @@ main{padding:var(--gap);display:grid;gap:var(--gap)}
 .btn i{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--tx);font-style:normal;font-size:12px;transition:.3s}
 .btn:hover{background:var(--red);color:#fff}.btn:hover i{transform:translateX(3px)}
 .btn.ghost{background:rgba(10,10,11,.55);color:var(--tx);border:1px solid var(--line);backdrop-filter:blur(10px)} .btn.ghost i{background:var(--tx);color:var(--ink)}
+.btn.topjoin{padding:10px 10px 10px 16px;font-size:12px;letter-spacing:0;text-transform:none}
 .btn.dark{background:var(--ink);color:var(--tx)} .btn.dark i{background:var(--tx);color:var(--ink)}
 
 /* ---------- hero ---------- */
@@ -132,7 +133,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 
 @media(max-width:900px){
  :root{--r:22px}
- .meta s,.meta .btn,.c2,.c4{display:none}
+ .meta s,.meta b,.c2,.c4{display:none}
  .hero-c{grid-template-columns:1fr} .hero-r{justify-self:start;text-align:left} .hero-r .btns{justify-content:flex-start}
  .c1{top:22%;left:5%}.c3{top:15%;right:5%}
  .ng,.give,.law,.faq{grid-template-columns:1fr}
@@ -150,7 +151,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 <section id="home" class="card">
  <div class="top">
   <a class="logo" href="#home"><svg viewBox="0 0 200 200"><g fill="none" stroke="#F4F4F2" stroke-width="10" stroke-linecap="round"><circle cx="100" cy="100" r="84"/><path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M16,100 H58 M142,100 H184 M100,16 V60 M100,140 V184"/></g><polyline points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="#D7262E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>HoopLife</a>
-  <div class="meta"><s>Chennai</s><b id="clock">--:--</b><a class="btn ghost" href="#next" style="padding:9px 14px;font-size:12px;letter-spacing:0;text-transform:none">Next game<i>&rarr;</i></a></div>
+  <div class="meta"><s>Chennai</s><b id="clock">--:--</b><a class="btn topjoin" href="https://chat.whatsapp.com/LIKbyd52Dhb7I6k0IN77Vp" target="_blank" rel="noopener">Join on WhatsApp<i>&rarr;</i></a></div>
  </div>
  <span class="chip c1"><i>&#10003;</i>Free to play</span>
  <span class="chip c2"><i>&#9679;</i>Boys &amp; girls</span>
