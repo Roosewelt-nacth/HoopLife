@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>HoopLife event poster: Big date</title>
+<!-- Event-first poster. ?f=story for 1080x1920. Render with render.py. Same tokens/treatment as poster.html -->
+<style>
+@font-face{font-family:"IS";src:url(fonts/InstrumentSerif-Regular.ttf)}
+@font-face{font-family:"IS";font-style:italic;src:url(fonts/InstrumentSerif-Italic.ttf)}
+@font-face{font-family:"JB";font-weight:400;src:url(fonts/JetBrainsMono-Regular.ttf)}
+@font-face{font-family:"JB";font-weight:700;src:url(fonts/JetBrainsMono-Bold.ttf)}
+:root{--black:#0B0B0C;--red:#D7262E;--hot:#FF3B30;--paper:#EDEBE7;--ash:#8E8C88;--ash2:#CFCDC8;--H:1350px;--tp:44px;--bp:44px;--dy:0px}
+body.story{--H:1920px;--tp:250px;--bp:250px;--dy:150px}
+*{box-sizing:border-box;margin:0;padding:0}html,body{background:#000}
+.poster{position:relative;width:1080px;height:var(--H);background:var(--black);overflow:hidden;color:var(--paper);font-family:"JB",monospace}
+.lbl{font:400 15px/1.4 "JB";letter-spacing:.09em;text-transform:uppercase}.lbl b{font-weight:700}
+.bg{position:absolute;inset:0;background:url(assets/lineup.png) 62% 100%/auto 78% no-repeat;opacity:.5}
+.bg2{position:absolute;left:0;right:0;top:0;height:60%;background:url(assets/crowd.png) center/cover;opacity:.25}
+.shade{position:absolute;inset:0;background:linear-gradient(rgba(11,11,12,.9),rgba(11,11,12,.25) 38%,rgba(11,11,12,.55) 70%,#0B0B0C 100%)}
+.tl{position:absolute;left:56px;top:var(--tp)}.tr{position:absolute;right:122px;top:var(--tp);text-align:right;color:var(--ash)}
+.mark{position:absolute;right:56px;top:var(--tp);width:46px}.mark img{width:100%;display:block}
+.tag{position:absolute;left:56px;top:calc(var(--tp) + var(--dy) + 78px);font:italic 400 46px/1 "IS";letter-spacing:-.01em;color:var(--ash2)}
+.date{position:absolute;left:44px;top:calc(var(--tp) + var(--dy) + 120px);width:620px;height:520px}
+.date .n{position:absolute;left:0;top:0;font:400 640px/.76 "IS";letter-spacing:-.06em;color:var(--paper)}
+.rt{position:absolute;left:690px;top:calc(var(--tp) + var(--dy) + 150px);width:334px}
+.rt .dec{font:italic 400 200px/.8 "IS";letter-spacing:-.04em}
+.rt .day{margin-top:26px;font:400 76px/.9 "IS";letter-spacing:-.02em}
+.rt .lbl{margin-top:20px;color:var(--ash2)}
+.tag2{margin-top:70px;font:400 52px/.95 "IS";letter-spacing:-.02em;color:var(--ash2)}.tag2 em{font-style:italic}
+.box{position:absolute;left:56px;top:calc(var(--tp) + var(--dy) + 118px);width:624px;height:520px;border:2px solid var(--hot);box-shadow:0 0 16px rgba(255,59,48,.55),inset 0 0 14px rgba(255,59,48,.25)}
+.box i{position:absolute;left:-2px;top:-24px;font:700 13px/22px "JB";letter-spacing:.08em;background:var(--hot);color:#0B0B0C;padding:0 8px;font-style:normal}
+.box u{position:absolute;right:6px;bottom:4px;font:400 12px/1 "JB";color:var(--hot);text-decoration:none;letter-spacing:.08em}
+.box:before,.box:after{content:"";position:absolute;width:12px;height:12px;border:2px solid var(--paper)}
+.box:before{left:-7px;bottom:-7px;border-right:0;border-top:0}.box:after{right:-7px;top:-7px;border-left:0;border-bottom:0}
+.free{position:absolute;left:56px;right:56px;top:calc(var(--tp) + var(--dy) + 700px);background:var(--red);padding:20px 28px 24px;box-shadow:0 0 40px rgba(215,38,46,.35)}
+.free .lbl{color:#0B0B0C;font-weight:700;display:flex;justify-content:space-between}
+.free .big{font:400 128px/.92 "IS";letter-spacing:-.04em;margin-top:6px}.free .big em{font-style:italic}
+.where{position:absolute;left:56px;top:calc(var(--tp) + var(--dy) + 960px)}
+.where .p{font:400 62px/1 "IS";letter-spacing:-.02em}.where .lbl{margin-top:12px;color:var(--ash2)}
+.qrs{position:absolute;left:56px;right:56px;bottom:var(--bp);display:flex;gap:16px}
+.qp{flex:1;display:flex;gap:16px;align-items:center;background:rgba(11,11,12,.9);border:1px solid rgba(237,235,231,.3);padding:14px}
+.qp img{width:128px;background:var(--paper);padding:5px;display:block;flex:none}
+.qp .lbl b{display:block;color:var(--hot);margin-bottom:6px}
+.scrib{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.scrib path{fill:none;stroke:var(--red);stroke-linecap:round;stroke-linejoin:round;filter:url(#rough)}
+.grain{position:absolute;inset:0;mix-blend-mode:overlay;opacity:.55;pointer-events:none}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+</style></head><body>
+<div class="poster">
+<svg width="0" height="0" style="position:absolute"><defs>
+<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="7"/></filter>
+<filter id="grainf"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/><feColorMatrix type="saturate" values="0"/></filter></defs></svg>
+<div class="bg2"></div><div class="bg"></div><div class="shade"></div>
+<div class="tl lbl"><b>HoopLife Community</b><br><span style="color:var(--ash)">Chennai / The next game</span></div>
+<div class="tr lbl">Free entry<br>Boys + girls</div><div class="mark"><img src="assets/logo-b1-white.svg" alt=""></div>
+<div class="date"><div class="n">06</div></div>
+<div class="box"><i>NEXT GAME DETECTED</i><u>06.12.2026</u></div>
+<div class="rt"><div class="dec">Dec</div><div class="day">Sunday</div><div class="lbl">2026</div><div class="tag2">One court.<br><em>One family.</em></div></div>
+<div class="free"><div class="lbl"><span>Entry</span><span>No fee</span></div><div class="big">Free for <em>everyone.</em></div></div>
+<div class="where"><div class="p">Sholinganallur, Chennai</div><div class="lbl">Boys + girls · Time TBA · announced in the game group</div></div>
+<div class="qrs">
+<div class="qp"><img src="assets/qr.png" alt=""><div class="lbl"><b>Join the game group</b>WhatsApp<br>Time + updates land here</div></div>
+<div class="qp"><img src="assets/qr-maps.png" alt=""><div class="lbl"><b>Find the court</b>Google Maps<br>Sholinganallur</div></div>
+</div>
+<div class="vig"></div><svg class="grain" width="100%" height="100%"><rect width="100%" height="100%" filter="url(#grainf)"/></svg>
+</div>
+<script>if(location.search.includes('f=story'))document.body.classList.add('story')</script>
+</body></html>
