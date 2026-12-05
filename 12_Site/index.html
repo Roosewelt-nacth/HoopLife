@@ -12,6 +12,7 @@
 :root{--ink:#0A0A0B;--coal:#141416;--line:rgba(244,244,242,.12);--red:#D7262E;--ash:#8A8D91;--ash2:#C9CACB;--paper:#EEEDEA;--tx:#F4F4F2;--r:28px;--gap:clamp(10px,1.4vw,18px)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
+html.lenis,html.lenis body{height:auto}.lenis.lenis-smooth{scroll-behavior:auto!important}.lenis.lenis-stopped{overflow:hidden}
 body{background:var(--ink);color:var(--tx);font:400 16px/1.6 Inter,system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 body:after{content:"";position:fixed;inset:0;z-index:90;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 img,video{display:block;max-width:100%}
@@ -249,6 +250,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
  <a class="j" href="https://chat.whatsapp.com/B7XhpDapRdiH39FPcTeoAs" target="_blank" rel="noopener">Join</a>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 const q=(s,e=document)=>[...e.querySelectorAll(s)];
 const STATIC=location.search.includes('static=1'); if(STATIC)document.body.classList.add('static');
@@ -295,6 +297,14 @@ q('main section').forEach(s=>so.observe(s));
  function draw(p){g.clearRect(0,0,W,H);pts.forEach(o=>{const k=Math.min(1,Math.max(0,(p*1.4-o.d)*3));if(k<=0)return;g.fillStyle=o.red?'rgba(215,38,46,'+k+')':'rgba(10,10,11,'+(0.75*k)+')';g.beginPath();g.arc(o.x,o.y,o.r*k,0,6.283);g.fill()})}
  function f(){const r=cv.getBoundingClientRect();const p=STATIC?1:Math.min(1,Math.max(0,(innerHeight-r.top)/(innerHeight*0.9)));draw(p)}
  build();f();addEventListener('scroll',f,{passive:true});addEventListener('resize',()=>{build();f()});})();
+
+// smooth, weighted wheel scrolling (Lenis). Falls back to native scrolling for reduced motion, touch devices or if the library fails to load.
+(function(){
+ if(typeof Lenis==='undefined'||matchMedia('(prefers-reduced-motion: reduce)').matches||STATIC)return;
+ const lenis=new Lenis({lerp:.085,wheelMultiplier:.95,smoothWheel:true});window.__lenis=lenis;
+ (function raf(t){lenis.raf(t);requestAnimationFrame(raf)})(performance.now());
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href');if(id.length<2){e.preventDefault();lenis.scrollTo(0,{duration:1.4});return}const t=document.querySelector(id);if(!t)return;e.preventDefault();lenis.scrollTo(t,{offset:-12,duration:1.4})});
+})();
 </script>
 </body>
 </html>
