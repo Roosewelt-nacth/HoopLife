@@ -119,6 +119,18 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 .law .pic{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%;border-radius:calc(var(--r) - 10px)}
 #join .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;filter:brightness(.32) saturate(.9)}
 #join:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 100%,rgba(215,38,46,.3),transparent 70%),linear-gradient(rgba(10,10,11,.45),rgba(10,10,11,.62))}
+.gal-h h2{font-size:clamp(42px,5.4vw,84px)} .gal-h h2 em{color:var(--red)}
+.car{--cw:min(420px,74vw);--ch:calc(var(--cw)*.74);position:relative;margin-top:clamp(24px,4vw,48px);outline:none;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.car.drag{cursor:grabbing}
+.car .stage{position:relative;height:calc(var(--ch) + 64px);perspective:1300px;overflow:hidden;border-radius:calc(var(--r) - 14px)}
+.car .c{position:absolute;left:50%;top:50%;width:var(--cw);height:var(--ch);margin:calc(var(--ch)/-2) 0 0 calc(var(--cw)/-2);border-radius:18px;overflow:hidden;will-change:transform;box-shadow:0 24px 60px rgba(0,0,0,.5);background:#1b1b1d}
+.car .c img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.car .c:after{content:"";position:absolute;inset:0;background:#0A0A0B;opacity:var(--d,0);pointer-events:none}
+.car .c.front{outline:1.5px solid rgba(244,244,242,.5);outline-offset:-1.5px}
+.car-ui{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:18px}
+.cb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(244,244,242,.06);color:var(--tx);font:500 18px Inter;cursor:pointer;transition:.25s}
+.cb:hover{background:var(--red);border-color:var(--red)}
+.cnt{font:500 12px Inter;letter-spacing:.2em;color:var(--ash2);min-width:70px;text-align:center}
 /* ---------- floating pill nav ---------- */
 .dock{position:fixed;z-index:80;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translate(-50%,120%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(10,10,11,.82);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.4);transition:transform .7s cubic-bezier(.2,.7,.2,1);max-width:calc(100vw - 24px)}
 .dock.on{transform:translate(-50%,0)}
@@ -189,7 +201,6 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
    <div><span class="lab">Cost</span><b>Free. No fee.</b></div>
   </div>
  </div>
- <img class="shot rv" src="photos/group-rooftop.jpg" alt="Players from the Diwali rooftop game posing on the blue court" loading="lazy" decoding="async">
 </section>
 
 
@@ -202,8 +213,22 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
   <div><b>&#8377;0</b><p>To play. Every game is free, for boys and girls.</p></div>
   <div><b>100<small>%</small></b><p>Of any donation goes to basketball shoes for students.</p></div>
  </div>
- <img class="shot wide rv" src="photos/crowd-roof.jpg" alt="A full crowd of players and families under the covered court at Pallavaram" loading="lazy" decoding="async">
  <canvas id="dots" aria-hidden="true"></canvas>
+</section>
+
+<!-- 04b COMMUNITY GALLERY: every group photo together -->
+<section id="gallery" class="card pad">
+ <div class="gal-h rv"><p class="lab">The community</p><h2 class="serif" style="margin-top:18px">Every game, <em>one family.</em></h2></div>
+ <div class="car rv" id="car" role="region" aria-roledescription="carousel" aria-label="Group photos from our games" tabindex="0">
+  <div class="stage">
+   <figure class="c"><img src="photos/crowd-wide.jpg" alt="Hundreds of players on the court after a game" style="object-position:50% 70%" loading="lazy" decoding="async" draggable="false"></figure>
+   <figure class="c"><img src="photos/crowd-roof.jpg" alt="A full crowd of players under the covered court" style="object-position:50% 60%" loading="lazy" decoding="async" draggable="false"></figure>
+   <figure class="c"><img src="photos/group-outdoor.jpg" alt="Players in front of the hoop after a game" style="object-position:50% 65%" loading="lazy" decoding="async" draggable="false"></figure>
+   <figure class="c"><img src="photos/group-rooftop.jpg" alt="Players on the blue rooftop court" style="object-position:50% 55%" loading="lazy" decoding="async" draggable="false"></figure>
+   <figure class="c"><img src="photos/smiles.jpg" alt="A group of players smiling together" style="object-position:50% 40%" loading="lazy" decoding="async" draggable="false"></figure>
+  </div>
+  <div class="car-ui"><button type="button" class="cb" id="carPrev" aria-label="Previous photo">&larr;</button><span class="cnt" id="carCnt" aria-live="polite">01 / 05</span><button type="button" class="cb" id="carNext" aria-label="Next photo">&rarr;</button></div>
+ </div>
 </section>
 
 <!-- 05 GIVE (optional) -->
@@ -316,6 +341,56 @@ q('main section').forEach(s=>so.observe(s));
  const lenis=new Lenis({lerp:.085,wheelMultiplier:.95,smoothWheel:true});window.__lenis=lenis;
  (function raf(t){lenis.raf(t);requestAnimationFrame(raf)})(performance.now());
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href');if(id.length<2){e.preventDefault();lenis.scrollTo(0,{duration:1.4});return}const t=document.querySelector(id);if(!t)return;e.preventDefault();lenis.scrollTo(t,{offset:-12,duration:1.4})});
+})();
+</script>
+<script>
+/* Ring carousel. Idea taken from the Alven promo carousel (AJ Groups repo, reels/alven/promo/promo2.html):
+   cards sit on a ring, the near card is big and bright, the far ones are small and dim, alternate cards sit a little higher or lower,
+   slow drift, a notch faster when you push it. Here it is a real DOM version: drag, swipe, arrows, click a card, keyboard. */
+(function(){
+ const car=document.getElementById('car');if(!car)return;
+ const cards=[...car.querySelectorAll('.c')],N=cards.length,STEP=2*Math.PI/N,stage=car.querySelector('.stage'),cnt=document.getElementById('carCnt');
+ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let pos=0,target=null,vel=0,drag=null,idleAt=performance.now()+1500,vis=false,last=performance.now(),W=stage.clientWidth,lastIdx=-1;
+ const mod=(a,n)=>((a%n)+n)%n,wrap=d=>{d=mod(d+N/2,N)-N/2;return d};
+ new ResizeObserver(()=>{W=stage.clientWidth}).observe(stage);
+ new IntersectionObserver(e=>{vis=e[0].isIntersecting},{threshold:.15}).observe(car);
+ function draw(){
+  const R=Math.min(W*.30,430);
+  cards.forEach((el,i)=>{
+   const d=wrap(i-pos),th=d*STEP,s=Math.sin(th),c=Math.cos(th),k=(c+1)/2;
+   const x=R*s*1.25,y=c*14+(i%2?12:-12)*(1-k*.6),sc=.52+.48*k,ry=-s*52;
+   el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) scale('+sc.toFixed(3)+') rotateY('+ry.toFixed(1)+'deg)';
+   el.style.zIndex=Math.round(k*100);
+   el.style.setProperty('--d',(.62*(1-k)).toFixed(3));
+   el.classList.toggle('front',Math.abs(d)<.5);
+   el.setAttribute('aria-hidden',Math.abs(d)<.5?'false':'true');
+  });
+  const idx=mod(Math.round(pos),N);
+  if(idx!==lastIdx){lastIdx=idx;cnt.textContent=String(idx+1).padStart(2,'0')+' / '+String(N).padStart(2,'0')}
+ }
+ function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(vis){
+   if(drag){/* pos follows the finger */}
+   else if(target!==null){pos+=(target-pos)*(1-Math.exp(-dt*(RM?30:7)));if(Math.abs(target-pos)<.002){pos=target;target=null;idleAt=now+2200}}
+   else if(Math.abs(vel)>.02){pos+=vel*dt;vel*=Math.exp(-dt*3);if(Math.abs(vel)<=.02){vel=0;target=Math.round(pos)}}
+   else if(!RM&&now>idleAt&&!car.matches(':hover')&&!car.contains(document.activeElement)){pos+=dt*.16}
+   draw();
+  }
+  requestAnimationFrame(tick);
+ }
+ const go=n=>{target=(target!==null?target:Math.round(pos))+n;vel=0};
+ document.getElementById('carPrev').addEventListener('click',()=>go(-1));
+ document.getElementById('carNext').addEventListener('click',()=>go(1));
+ car.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){go(-1);e.preventDefault()}if(e.key==='ArrowRight'){go(1);e.preventDefault()}});
+ cards.forEach((el,i)=>el.addEventListener('click',()=>{if(car._moved)return;const d=wrap(i-pos);if(Math.abs(d)>.5){target=pos+d;vel=0}}));
+ const per=()=>Math.max(180,W*.22);
+ car.addEventListener('pointerdown',e=>{if(e.target.closest('.cb'))return;drag={x:e.clientX,p:pos,t:performance.now(),lx:e.clientX,lt:performance.now()};car._moved=false;target=null;vel=0;car.classList.add('drag');car.setPointerCapture(e.pointerId)});
+ car.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)car._moved=true;pos=drag.p-dx/per();const n=performance.now();vel=-((e.clientX-drag.lx)/per())/Math.max(.016,(n-drag.lt)/1000);drag.lx=e.clientX;drag.lt=n});
+ const end=()=>{if(!drag)return;drag=null;car.classList.remove('drag');vel=Math.max(-4,Math.min(4,vel));if(Math.abs(vel)<.6){vel=0;target=Math.round(pos)}else{target=Math.round(pos+vel*.35);vel=0}setTimeout(()=>car._moved=false,0)};
+ car.addEventListener('pointerup',end);car.addEventListener('pointercancel',end);
+ draw();requestAnimationFrame(tick);
 })();
 </script>
 </body>
