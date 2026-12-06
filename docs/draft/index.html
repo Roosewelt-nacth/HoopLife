@@ -112,6 +112,13 @@ details p{margin-top:12px;color:var(--ash2);max-width:620px}
 #join .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:30px}
 footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:26px clamp(20px,4vw,48px) 110px;color:var(--ash);font-size:13px}
 
+#home .ph{filter:brightness(.5) saturate(.92)}
+.shot{display:block;width:100%;height:clamp(220px,36vw,520px);object-fit:cover;border-radius:calc(var(--r) - 10px);margin-top:clamp(28px,4vw,56px)}
+.shot.wide{object-position:50% 75%}
+.law{grid-template-columns:1.2fr .8fr;max-width:1240px}
+.law .pic{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%;border-radius:calc(var(--r) - 10px)}
+#join .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%;filter:brightness(.32) saturate(.9)}
+#join:after{content:"";position:absolute;inset:0;background:radial-gradient(60% 70% at 50% 100%,rgba(215,38,46,.3),transparent 70%),linear-gradient(rgba(10,10,11,.45),rgba(10,10,11,.62))}
 /* ---------- floating pill nav ---------- */
 .dock{position:fixed;z-index:80;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translate(-50%,120%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(10,10,11,.82);border:1px solid var(--line);backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.4);transition:transform .7s cubic-bezier(.2,.7,.2,1);max-width:calc(100vw - 24px)}
 .dock.on{transform:translate(-50%,0)}
@@ -149,6 +156,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 <main>
 <!-- 01 HERO -->
 <section id="home" class="card">
+ <img class="ph" src="photos/crowd-wide.jpg" alt="The HoopLife community after a game, hundreds of players on the court" fetchpriority="high" decoding="async">
  <div class="top">
   <a class="logo" href="#home"><svg viewBox="0 0 200 200"><g fill="none" stroke="#F4F4F2" stroke-width="10" stroke-linecap="round"><circle cx="100" cy="100" r="84"/><path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M16,100 H58 M142,100 H184 M100,16 V60 M100,140 V184"/></g><polyline points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="#D7262E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>HoopLife</a>
   <div class="meta"><s>Chennai</s><b id="clock">--:--</b><a class="btn topjoin" href="https://chat.whatsapp.com/LIKbyd52Dhb7I6k0IN77Vp" target="_blank" rel="noopener">Join on WhatsApp<i>&rarr;</i></a></div>
@@ -181,6 +189,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
    <div><span class="lab">Cost</span><b>Free. No fee.</b></div>
   </div>
  </div>
+ <img class="shot rv" src="photos/group-rooftop.jpg" alt="Players from the Diwali rooftop game posing on the blue court" loading="lazy" decoding="async">
 </section>
 
 
@@ -193,6 +202,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
   <div><b>&#8377;0</b><p>To play. Every game is free, for boys and girls.</p></div>
   <div><b>100<small>%</small></b><p>Of any donation goes to basketball shoes for students.</p></div>
  </div>
+ <img class="shot wide rv" src="photos/crowd-roof.jpg" alt="A full crowd of players and families under the covered court at Pallavaram" loading="lazy" decoding="async">
  <canvas id="dots" aria-hidden="true"></canvas>
 </section>
 
@@ -216,6 +226,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
    <h2 class="serif" id="lawTxt" style="margin-top:18px">Hoops, fitness and lifestyle. Lawrance started HoopLife so anyone in Chennai could find a court, a game and a family.</h2>
    <a class="btn dark" style="margin-top:30px" href="https://www.instagram.com/lawrance_hooplife" target="_blank" rel="noopener">Follow on Instagram<i>&rarr;</i></a>
   </div>
+  <img class="pic rv" src="photos/lawrance-coaching.jpg" alt="Lawrance coaching players on the court" loading="lazy" decoding="async">
  </div>
 </section>
 
@@ -235,6 +246,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 
 <!-- 08 JOIN -->
 <section id="join" class="card">
+ <img class="bgimg" src="photos/smiles.jpg" alt="" loading="lazy" decoding="async">
  <div class="in pad">
   <p class="lab rv">Sunday 6 Dec &middot; Sholinganallur &middot; Free</p>
   <h2 class="serif rv" style="margin-top:16px">See you on <em>court.</em></h2>
