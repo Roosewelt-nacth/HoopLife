@@ -175,8 +175,8 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
  </div>
  <span class="chip c1"><i>&#10003;</i>Free to play</span>
  <span class="chip c2"><i>&#9679;</i>Boys &amp; girls</span>
- <span class="chip c3"><i>06</i>Sunday, Dec</span>
- <span class="chip c4"><i>&#9650;</i>Sholinganallur</span>
+ <span data-ev class="chip c3"><i>06</i>Sunday, Dec</span>
+ <span data-ev class="chip c4"><i>&#9650;</i>Sholinganallur</span>
  <div class="hero-c">
   <h1 class="serif" id="h1">One court.<br><em>One family.</em></h1>
   <div class="hero-r">
@@ -186,7 +186,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 </section>
 
 <!-- 02 NEXT GAME -->
-<section id="next" class="card light pad">
+<section id="next" data-ev class="card light pad">
  <div class="ng">
   <div class="rv" style="position:relative">
    <div class="free"><div><b>Free</b><span>Open to all</span></div></div>
@@ -262,7 +262,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
   <div class="rv">
    <details open><summary>Does it cost anything?</summary><p>No. The game is free for everyone. If you want to, you can donate any amount for students' basketball shoes, but it's completely optional.</p></details>
    <details><summary>Who can come?</summary><p>Anyone who loves basketball. Boys and girls are both welcome.</p></details>
-   <details><summary>Where and when is the next game?</summary><p>Sunday 6 December in Sholinganallur (<a href="https://maps.app.goo.gl/bNVt5QDfcbhbZdCDA?g_st=ic" target="_blank" rel="noopener" style="border-bottom:1px solid">map</a>). The time will be announced in the WhatsApp group.</p></details>
+   <details data-ev><summary>Where and when is the next game?</summary><p>Sunday 6 December in Sholinganallur (<a href="https://maps.app.goo.gl/bNVt5QDfcbhbZdCDA?g_st=ic" target="_blank" rel="noopener" style="border-bottom:1px solid">map</a>). The time will be announced in the WhatsApp group.</p></details>
    <details><summary>How do I get updates?</summary><p>Everything goes out in the HoopLife WhatsApp community first. Tap Join and you're in.</p></details>
    <details><summary>Can my brand partner with HoopLife?</summary><p>Yes. DM Lawrance on Instagram for collaborations and sponsorship.</p></details>
   </div>
@@ -273,7 +273,7 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 <section id="join" class="card">
  <img class="bgimg" src="photos/smiles.jpg" alt="" loading="lazy" decoding="async">
  <div class="in pad">
-  <p class="lab rv">Sunday 6 Dec &middot; Sholinganallur &middot; Free</p>
+  <p data-ev class="lab rv">Sunday 6 Dec &middot; Sholinganallur &middot; Free</p>
   <h2 class="serif rv" style="margin-top:16px">See you on <em>court.</em></h2>
   <div class="btns rv"><a class="btn" href="https://chat.whatsapp.com/LIKbyd52Dhb7I6k0IN77Vp" target="_blank" rel="noopener">Join on WhatsApp<i>&rarr;</i></a><a class="btn ghost" href="https://maps.app.goo.gl/bNVt5QDfcbhbZdCDA?g_st=ic" target="_blank" rel="noopener">Get directions<i>&rarr;</i></a></div>
  </div>
@@ -283,10 +283,16 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 
 <div class="dock" id="dock">
  <a class="b" href="#home" aria-label="Top"><svg viewBox="0 0 200 200"><g fill="none" stroke="#0A0A0B" stroke-width="12" stroke-linecap="round"><circle cx="100" cy="100" r="84"/><path d="M42,42 C64,76 64,124 42,158 M158,42 C136,76 136,124 158,158 M16,100 H58 M142,100 H184 M100,16 V60 M100,140 V184"/></g><polyline points="58,100 81,100 90,72 100,128 110,100 142,100" fill="none" stroke="#D7262E" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
- <nav><a class="k" href="#next">Next game</a><a href="#give">Give</a><a href="#lawrance">Founder</a><a href="#faq">FAQ</a></nav>
+ <nav><a data-ev class="k" href="#next">Next game</a><a href="#give">Give</a><a href="#lawrance">Founder</a><a href="#faq">FAQ</a></nav>
  <a class="j" href="https://chat.whatsapp.com/LIKbyd52Dhb7I6k0IN77Vp" target="_blank" rel="noopener">Join</a>
 </div>
 
+<script>
+// EVENT WINDOW: change these two lines for each new event. Everything marked data-ev is removed after the end time (India time).
+var EVENT_DATE='2026-12-06', EVENT_END_HOUR=21;
+(function(){var d=EVENT_DATE.split('-'),end=Date.UTC(+d[0],+d[1]-1,+d[2],EVENT_END_HOUR)-19800000;
+ if(Date.now()>=end)document.querySelectorAll('[data-ev]').forEach(function(e){e.remove()});})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
 <script>
 const q=(s,e=document)=>[...e.querySelectorAll(s)];
@@ -303,7 +309,7 @@ clock();setInterval(clock,20000);
 
 // countdown label to Sunday 6 Dec 2026 (IST)
 (function(){const ist=new Date(Date.now()+new Date().getTimezoneOffset()*60000+19800000);const day=new Date(2026,11,6);const t0=new Date(ist.getFullYear(),ist.getMonth(),ist.getDate());const n=Math.round((day-t0)/864e5);
- document.getElementById('cdTxt').textContent=n>1?'In '+n+' days':n===1?'Tomorrow':n===0?'Today':'Next date coming soon';})();
+ var cd=document.getElementById('cdTxt');if(cd)cd.textContent=n>1?'In '+n+' days':n===1?'Tomorrow':n===0?'Today':'Next date coming soon';})();
 
 // chips drift with the mouse
 const home=document.getElementById('home');
